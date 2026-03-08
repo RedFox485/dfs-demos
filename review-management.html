@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Management — Danny Ford Systems</title>
+<style>
+:root {
+  --bg: #080a0f;
+  --surface: #0e1218;
+  --card: #161c24;
+  --accent: #e87a3a;
+  --accent-hover: #ff8c4a;
+  --accent-muted: rgba(232,122,58,0.12);
+  --accent-glow: rgba(232,122,58,0.3);
+  --text-1: #e8e4df;
+  --text-2: #8a8580;
+  --text-3: #475569;
+  --success: #56d364;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --border: rgba(255,255,255,0.08);
+  --gold: #fbbf24;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: linear-gradient(135deg, #0a0c12, #1a1f2a);
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-1);
+}
+
+.brand-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #d4682a, #e87a3a, #d4682a);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+}
+
+.back-link {
+  position: fixed; top: 14px; left: 16px; z-index: 200;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 13px; border-radius: 99px;
+  background: rgba(8,10,15,0.88); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); color: var(--text-2);
+  font-size: 11px; font-weight: 600; text-decoration: none;
+  letter-spacing: 0.5px; transition: color 0.15s;
+}
+.back-link:hover { color: var(--text-1); }
+
+.page {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 52px 20px 64px; min-height: 100vh;
+}
+
+.page-header {
+  text-align: center; margin-bottom: 28px; max-width: 520px; margin-top: 20px;
+}
+.page-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.page-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 10px; }
+.page-title span { color: var(--accent); }
+.page-sub { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+/* Stats */
+.stat-bar { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; padding: 14px 22px; background: rgba(14,18,24,0.6); border: 1px solid var(--border); border-radius: 14px; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.35rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+.stat-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-top: 2px; }
+
+/* Play button */
+.play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; border-radius: 99px; font-size: 14px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; margin-bottom: 32px; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.play-btn:hover { background: var(--accent-hover); }
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 var(--accent-glow); } 50% { box-shadow: 0 0 0 10px transparent; } }
+
+/* Dashboard frame */
+.dashboard-frame {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+}
+
+/* Dashboard header */
+.dash-header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,14,20,0.8);
+}
+
+.dash-biz-name { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 10px; }
+
+.rating-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+
+.rating-big {
+  font-size: 2rem; font-weight: 800; letter-spacing: -0.5px;
+  transition: color 1.5s ease;
+}
+.rating-big.bad  { color: var(--danger); }
+.rating-big.good { color: var(--success); }
+
+.stars { display: flex; gap: 2px; }
+.star  { font-size: 14px; transition: all 0.5s; }
+.star.filled { color: var(--gold); }
+.star.empty  { color: rgba(255,255,255,0.15); }
+
+.rating-sub { font-size: 10px; color: var(--text-2); }
+
+.alert-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  text-transform: uppercase; transition: all 0.5s;
+}
+.alert-badge.bad  { background: rgba(239,68,68,0.15); color: var(--danger); animation: badgePulse 2s ease-in-out infinite; }
+.alert-badge.good { background: rgba(86,211,100,0.15); color: var(--success); animation: none; }
+
+@keyframes badgePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+/* Stats row */
+.dash-stats {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  border-bottom: 1px solid var(--border);
+}
+.dash-stat {
+  padding: 10px 6px; text-align: center;
+  border-right: 1px solid var(--border);
+}
+.dash-stat:last-child { border-right: none; }
+.ds-num { font-size: 14px; font-weight: 800; letter-spacing: -0.3px; transition: color 1s; }
+.ds-num.bad-color  { color: var(--danger); }
+.ds-num.warn-color { color: var(--warning); }
+.ds-num.good-color { color: var(--success); }
+.ds-lbl { font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); margin-top: 2px; }
+
+/* Review cards */
+.reviews-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+.reviews-list::-webkit-scrollbar { width: 3px; }
+.reviews-list::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+.review-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  border-left-width: 3px;
+  position: relative;
+  overflow: hidden;
+}
+.review-card.star-1 { border-left-color: var(--danger); }
+.review-card.star-2 { border-left-color: var(--warning); }
+.review-card.star-5 { border-left-color: var(--success); }
+
+.rv-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px; }
+.rv-stars { display: flex; gap: 1px; }
+.rv-star { font-size: 10px; }
+.rv-star.filled { color: var(--gold); }
+.rv-star.empty  { color: rgba(255,255,255,0.12); }
+
+.rv-status {
+  font-size: 8px; font-weight: 700; padding: 2px 7px;
+  border-radius: 99px; text-transform: uppercase; letter-spacing: 0.5px;
+  transition: all 0.5s;
+}
+.rv-status.no-response { background: rgba(239,68,68,0.15); color: var(--danger); }
+.rv-status.responded   { background: rgba(86,211,100,0.15); color: var(--success); }
+
+.rv-author { font-size: 10px; font-weight: 700; color: var(--text-1); margin-bottom: 3px; }
+.rv-text   { font-size: 10px; color: var(--text-2); line-height: 1.45; font-style: italic; }
+.rv-date   { font-size: 9px; color: var(--text-3); margin-top: 3px; }
+
+/* AI response draft */
+.ai-draft {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(14,18,24,0.8);
+  border: 1px solid rgba(232,122,58,0.2);
+  border-radius: 8px;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: opacity 0.4s, max-height 0.5s ease;
+}
+.ai-draft.show { opacity: 1; max-height: 200px; }
+
+.ai-label {
+  font-size: 8px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--accent); margin-bottom: 5px;
+  display: flex; align-items: center; gap: 4px;
+}
+
+.ai-text { font-size: 10px; color: var(--text-2); line-height: 1.5; }
+.ai-text.typing::after { content: '|'; color: var(--accent); animation: blink 0.8s step-end infinite; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+.ai-actions { display: flex; gap: 6px; margin-top: 6px; }
+.ai-btn {
+  padding: 4px 10px; border-radius: 99px; font-size: 9px; font-weight: 700;
+  border: none; cursor: pointer; letter-spacing: 0.3px;
+}
+.ai-approve { background: rgba(86,211,100,0.2); color: var(--success); }
+.ai-edit    { background: rgba(255,255,255,0.05); color: var(--text-2); }
+
+/* AI approve flash */
+.green-flash {
+  position: absolute; inset: 0;
+  background: rgba(86,211,100,0.12);
+  opacity: 0; border-radius: 12px;
+  transition: opacity 0.3s;
+}
+.green-flash.show { opacity: 1; }
+
+/* Trend chart */
+.trend-section {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.trend-section.show { opacity: 1; }
+
+.trend-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-bottom: 8px; }
+
+.trend-chart { position: relative; height: 56px; width: 100%; }
+
+.trend-svg { width: 100%; height: 56px; }
+
+.revenue-badge {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: rgba(86,211,100,0.08);
+  border: 1px solid rgba(86,211,100,0.15);
+  border-radius: 8px;
+  font-size: 10px;
+  color: var(--text-2);
+  line-height: 1.5;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.revenue-badge.show { opacity: 1; }
+.revenue-badge strong { color: var(--success); }
+
+/* Replay + CTA */
+.replay-btn { display: none; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 99px; font-size: 11px; font-weight: 600; background: transparent; color: var(--text-2); border: 1px solid var(--border); cursor: pointer; margin-top: 14px; transition: all 0.15s; }
+.replay-btn:hover { color: var(--text-1); }
+.replay-btn.show { display: inline-flex; }
+
+.cta-section { text-align: center; padding: 44px 20px 16px; max-width: 440px; width: 100%; }
+.cta-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
+.cta-sub   { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 7px; padding: 13px 24px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; text-decoration: none; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.cta-btn:hover { background: var(--accent-hover); }
+
+@keyframes fadeInUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="brand-bar"></div>
+<a href="index.html" class="back-link">&#8592; All Demos</a>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-label">Review Management</div>
+    <h1 class="page-title">85% of customers avoid<br><span>businesses with bad reviews</span></h1>
+    <p class="page-sub">Watch a 3.2&#9733; dental practice climb to 4.4&#9733; in 90 days &mdash; with zero extra work from the owner.</p>
+  </div>
+
+  <div class="stat-bar">
+    <div class="stat-item">
+      <div class="stat-num">85%</div>
+      <div class="stat-label">Avoid low-rated biz</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">+5&ndash;9%</div>
+      <div class="stat-label">Revenue per star</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">4 hrs</div>
+      <div class="stat-label">Avg response time</div>
+    </div>
+  </div>
+
+  <button class="play-btn" id="playBtn" onclick="startDemo()">&#9654; Play Demo</button>
+
+  <!-- Dashboard -->
+  <div class="dashboard-frame" id="dashFrame">
+
+    <!-- Header -->
+    <div class="dash-header">
+      <div class="dash-biz-name">Lakewood Family Dental</div>
+      <div class="rating-row">
+        <div class="rating-big bad" id="ratingNum">3.2</div>
+        <div>
+          <div class="stars" id="starsRow">
+            <!-- filled by JS -->
+          </div>
+          <div class="rating-sub" id="ratingSubTxt">Based on 47 reviews</div>
+        </div>
+        <div style="margin-left:auto">
+          <div class="alert-badge bad" id="alertBadge">7 need attention</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="dash-stats">
+      <div class="dash-stat">
+        <div class="ds-num bad-color" id="statResponse">12%</div>
+        <div class="ds-lbl">Response Rate</div>
+      </div>
+      <div class="dash-stat">
+        <div class="ds-num warn-color" id="statTime">Never</div>
+        <div class="ds-lbl">Avg Response</div>
+      </div>
+      <div class="dash-stat">
+        <div class="ds-num warn-color" id="statMonthly">2</div>
+        <div class="ds-lbl">This Month</div>
+      </div>
+      <div class="dash-stat">
+        <div class="ds-num" style="color:var(--text-2)" id="statCompetitor">4.5</div>
+        <div class="ds-lbl">Competitor Avg</div>
+      </div>
+    </div>
+
+    <!-- Reviews -->
+    <div class="reviews-list" id="reviewsList">
+
+      <!-- Review 1: 1 star -->
+      <div class="review-card star-1" id="rv1">
+        <div class="rv-top">
+          <div class="rv-stars" id="rv1stars"></div>
+          <div class="rv-status no-response" id="rv1status">&#9888; No Response</div>
+        </div>
+        <div class="rv-author">Sarah M. &middot; <span style="color:var(--text-3)">2 weeks ago</span></div>
+        <div class="rv-text">"Waited 45 minutes past my appointment time. No apology. Won't be coming back."</div>
+        <div class="ai-draft" id="rv1draft">
+          <div class="ai-label">&#9889; AI Response Draft</div>
+          <div class="ai-text" id="rv1draftText"></div>
+          <div class="ai-actions">
+            <button class="ai-btn ai-approve" onclick="approveReview('rv1')">&#10003; Approve</button>
+            <button class="ai-btn ai-edit">&#9998; Edit</button>
+          </div>
+        </div>
+        <div class="green-flash" id="rv1flash"></div>
+      </div>
+
+      <!-- Review 2: 2 stars -->
+      <div class="review-card star-2" id="rv2">
+        <div class="rv-top">
+          <div class="rv-stars" id="rv2stars"></div>
+          <div class="rv-status no-response" id="rv2status">&#9888; No Response</div>
+        </div>
+        <div class="rv-author">James T. &middot; <span style="color:var(--text-3)">3 weeks ago</span></div>
+        <div class="rv-text">"Staff was nice but billing was a nightmare. Got charged twice and had to call three times to fix it."</div>
+        <div class="ai-draft" id="rv2draft">
+          <div class="ai-label">&#9889; AI Response Draft</div>
+          <div class="ai-text" id="rv2draftText"></div>
+          <div class="ai-actions">
+            <button class="ai-btn ai-approve" onclick="approveReview('rv2')">&#10003; Approve</button>
+            <button class="ai-btn ai-edit">&#9998; Edit</button>
+          </div>
+        </div>
+        <div class="green-flash" id="rv2flash"></div>
+      </div>
+
+      <!-- Review 3: 5 stars (also ignored before) -->
+      <div class="review-card star-5" id="rv3">
+        <div class="rv-top">
+          <div class="rv-stars" id="rv3stars"></div>
+          <div class="rv-status no-response" id="rv3status">&#9888; No Response</div>
+        </div>
+        <div class="rv-author">Lisa K. &middot; <span style="color:var(--text-3)">1 month ago</span></div>
+        <div class="rv-text">"Dr. Patel is amazing! Best dentist I've ever had. My whole family is switching here."</div>
+        <div class="ai-draft" id="rv3draft">
+          <div class="ai-label">&#9889; AI Response Draft</div>
+          <div class="ai-text" id="rv3draftText"></div>
+          <div class="ai-actions">
+            <button class="ai-btn ai-approve" onclick="approveReview('rv3')">&#10003; Approve</button>
+            <button class="ai-btn ai-edit">&#9998; Edit</button>
+          </div>
+        </div>
+        <div class="green-flash" id="rv3flash"></div>
+      </div>
+
+    </div><!-- /reviews-list -->
+
+    <!-- Trend chart (shown after transition) -->
+    <div class="trend-section" id="trendSection">
+      <div class="trend-title">90-Day Rating Trajectory</div>
+      <div class="trend-chart">
+        <svg class="trend-svg" viewBox="0 0 380 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#56d364" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#56d364" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="0" y1="48" x2="380" y2="48" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+          <line x1="0" y1="24" x2="380" y2="24" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+          <!-- Fill area -->
+          <path id="trendFill" d="M 0,44 C 60,44 90,42 120,38 C 150,34 180,30 220,22 C 260,14 310,10 380,6 L 380,56 L 0,56 Z" fill="url(#trendGrad)" opacity="0">
+            <animate attributeName="opacity" from="0" to="1" dur="1.2s" begin="indefinite" id="fillAnim" fill="freeze"/>
+          </path>
+          <!-- Line -->
+          <path id="trendLine" d="M 0,44 C 60,44 90,42 120,38 C 150,34 180,30 220,22 C 260,14 310,10 380,6"
+            stroke="#56d364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            fill="none" stroke-dasharray="500" stroke-dashoffset="500">
+            <animate attributeName="stroke-dashoffset" from="500" to="0" dur="1.5s" begin="indefinite" id="lineAnim" fill="freeze"/>
+          </path>
+          <!-- Labels -->
+          <text x="0" y="54" fill="rgba(255,255,255,0.3)" font-size="8" font-family="sans-serif">Day 1</text>
+          <text x="160" y="54" fill="rgba(255,255,255,0.3)" font-size="8" font-family="sans-serif">Day 45</text>
+          <text x="340" y="54" fill="rgba(255,255,255,0.3)" font-size="8" font-family="sans-serif">Day 90</text>
+          <!-- Start / end dots -->
+          <circle cx="0" cy="44" r="4" fill="var(--danger)"/>
+          <circle cx="380" cy="6" r="4" fill="var(--success)"/>
+          <text x="6" y="44" fill="rgba(239,68,68,0.8)" font-size="9" font-family="sans-serif" font-weight="700" dominant-baseline="middle">3.2&#9733;</text>
+          <text x="340" y="6" fill="rgba(86,211,100,0.9)" font-size="9" font-family="sans-serif" font-weight="700" dominant-baseline="middle">4.4&#9733;</text>
+        </svg>
+      </div>
+      <div class="revenue-badge" id="revenueBadge">
+        Harvard Business School: 1 star increase = 5&ndash;9% revenue.<br>
+        Your improvement: <strong>+1.2 stars</strong> &mdash; estimated impact: <strong>+$2,400&ndash;4,300/month</strong>
+      </div>
+    </div>
+
+  </div><!-- /dashboard-frame -->
+
+  <button class="replay-btn" id="replayBtn" onclick="resetDemo()">&#8635; Watch Again</button>
+
+  <div class="cta-section">
+    <div class="cta-title">Your Google profile has unanswered reviews right now.</div>
+    <div class="cta-sub">Free 2-week pilot &mdash; we respond to every review, ask happy customers for stars, and show you the results.</div>
+    <a href="mailto:dannyfordsystems@gmail.com?subject=Free Pilot — Review Management" class="cta-btn">
+      Get the Free 2-Week Pilot &#8594;
+    </a>
+  </div>
+
+</div>
+
+<script>
+// Review star configs (no user input — all hardcoded)
+var RV_STARS = {
+  rv1: [1, 0, 0, 0, 0],
+  rv2: [1, 1, 0, 0, 0],
+  rv3: [1, 1, 1, 1, 1]
+};
+
+var AI_RESPONSES = {
+  rv1: "Sarah, I'm truly sorry about the long wait — that's not the experience we aim for. I've spoken with our scheduling team. We'd love a chance to make it right. Please reach out directly to me at (720) 555-2100. \u2014 Dr. Patel",
+  rv2: "James, I sincerely apologize for the billing frustration. A double charge is absolutely unacceptable and I understand your frustration. I've flagged this with our billing team. Please call us and ask for me directly so we can resolve this. \u2014 Dr. Patel",
+  rv3: "Lisa, thank you so much \u2014 this genuinely made our day! We love having your family as patients. See you at your next visit! \u2014 Dr. Patel & the Lakewood team \u2764\uFE0F"
+};
+
+var running = false;
+var approved = { rv1: false, rv2: false, rv3: false };
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+function buildStars(containerId, fills){
+  var c = document.getElementById(containerId);
+  if(!c) return;
+  c.textContent = '';
+  fills.forEach(function(f){
+    var s = document.createElement('span');
+    s.className = 'rv-star ' + (f ? 'filled' : 'empty');
+    s.textContent = '\u2605';
+    c.appendChild(s);
+  });
+}
+
+function buildHeaderStars(rating){
+  var c = document.getElementById('starsRow');
+  c.textContent = '';
+  var filled = Math.floor(rating);
+  for(var i = 0; i < 5; i++){
+    var s = document.createElement('span');
+    s.className = 'star ' + (i < filled ? 'filled' : 'empty');
+    s.textContent = '\u2605';
+    c.appendChild(s);
+  }
+}
+
+async function typeText(elId, text, speed){
+  var el = document.getElementById(elId);
+  el.textContent = '';
+  el.classList.add('typing');
+  for(var i = 0; i < text.length; i++){
+    el.textContent += text[i];
+    var delay = speed + Math.floor(Math.random() * 15);
+    await sleep(delay);
+  }
+  el.classList.remove('typing');
+}
+
+async function animateCounter(elId, from, to, duration, suffix){
+  var el = document.getElementById(elId);
+  var start = Date.now();
+  return new Promise(function(resolve){
+    var raf = function(){
+      var elapsed = Date.now() - start;
+      var progress = Math.min(elapsed / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      var val = from + (to - from) * eased;
+      el.textContent = (suffix === '%') ? Math.round(val) + '%' : (suffix === '*' ? val.toFixed(1) : Math.round(val));
+      if(progress < 1) requestAnimationFrame(raf);
+      else { el.textContent = (suffix === '%') ? to + '%' : (suffix === '*' ? to.toFixed(1) : to); resolve(); }
+    };
+    requestAnimationFrame(raf);
+  });
+}
+
+function approveReview(id){
+  if(approved[id]) return;
+  approved[id] = true;
+
+  var status = document.getElementById(id + 'status');
+  status.className = 'rv-status responded';
+  status.textContent = '\u2713 Responded';
+
+  var flash = document.getElementById(id + 'flash');
+  flash.classList.add('show');
+  setTimeout(function(){ flash.classList.remove('show'); }, 600);
+}
+
+async function startDemo(){
+  if(running) return;
+  running = true;
+  document.getElementById('playBtn').style.display = 'none';
+
+  // Build review stars
+  buildHeaderStars(3.2);
+  buildStars('rv1stars', RV_STARS.rv1);
+  buildStars('rv2stars', RV_STARS.rv2);
+  buildStars('rv3stars', RV_STARS.rv3);
+
+  await sleep(800);
+
+  // Show AI draft for rv1
+  document.getElementById('rv1draft').classList.add('show');
+  await sleep(400);
+  await typeText('rv1draftText', AI_RESPONSES.rv1, 22);
+  await sleep(1000);
+
+  // Auto-approve rv1
+  approveReview('rv1');
+  await sleep(600);
+
+  // Quick rv2
+  document.getElementById('rv2draft').classList.add('show');
+  await sleep(300);
+  await typeText('rv2draftText', AI_RESPONSES.rv2, 18);
+  await sleep(700);
+  approveReview('rv2');
+  await sleep(400);
+
+  // Quick rv3
+  document.getElementById('rv3draft').classList.add('show');
+  await sleep(300);
+  await typeText('rv3draftText', AI_RESPONSES.rv3, 16);
+  await sleep(600);
+  approveReview('rv3');
+
+  await sleep(1200);
+
+  // Transition — update stats to "after" state
+  var ratingEl = document.getElementById('ratingNum');
+  ratingEl.classList.remove('bad');
+
+  // Animate rating from 3.2 to 4.4
+  var start = Date.now();
+  var fromR = 3.2, toR = 4.4;
+  await new Promise(function(resolve){
+    var raf = function(){
+      var elapsed = Date.now() - start;
+      var progress = Math.min(elapsed / 2000, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      var val = fromR + (toR - fromR) * eased;
+      ratingEl.textContent = val.toFixed(1);
+      if(progress >= 1){ ratingEl.classList.add('good'); buildHeaderStars(4.4); resolve(); }
+      else requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
+  });
+
+  // Update alert badge
+  var badge = document.getElementById('alertBadge');
+  badge.className = 'alert-badge good';
+  badge.textContent = '\u2713 All reviews responded';
+
+  var rSub = document.getElementById('ratingSubTxt');
+  rSub.textContent = 'Based on 61 reviews (+14 new)';
+
+  // Animate stats
+  var statResponse = document.getElementById('statResponse');
+  var statTime = document.getElementById('statTime');
+  var statMonthly = document.getElementById('statMonthly');
+
+  statResponse.className = 'ds-num good-color';
+  statTime.className = 'ds-num good-color';
+  statMonthly.className = 'ds-num good-color';
+
+  await Promise.all([
+    animateCounter('statResponse', 12, 98, 1400, '%'),
+    (async function(){
+      await sleep(400);
+      statTime.textContent = '4 hrs';
+    })(),
+    animateCounter('statMonthly', 2, 14, 1400, '')
+  ]);
+
+  await sleep(800);
+
+  // Show trend chart
+  var trendSection = document.getElementById('trendSection');
+  trendSection.classList.add('show');
+  document.getElementById('lineAnim').beginElement();
+  document.getElementById('fillAnim').beginElement();
+
+  await sleep(1600);
+  document.getElementById('revenueBadge').classList.add('show');
+
+  setTimeout(function(){ document.getElementById('replayBtn').classList.add('show'); }, 2000);
+}
+
+function resetDemo(){
+  running = false;
+  approved = { rv1: false, rv2: false, rv3: false };
+
+  // Reset rating
+  var ratingEl = document.getElementById('ratingNum');
+  ratingEl.textContent = '3.2';
+  ratingEl.className = 'rating-big bad';
+  buildHeaderStars(3.2);
+  document.getElementById('ratingSubTxt').textContent = 'Based on 47 reviews';
+
+  var badge = document.getElementById('alertBadge');
+  badge.className = 'alert-badge bad';
+  badge.textContent = '7 need attention';
+
+  // Reset stats
+  document.getElementById('statResponse').className = 'ds-num bad-color';
+  document.getElementById('statResponse').textContent = '12%';
+  document.getElementById('statTime').className = 'ds-num warn-color';
+  document.getElementById('statTime').textContent = 'Never';
+  document.getElementById('statMonthly').className = 'ds-num warn-color';
+  document.getElementById('statMonthly').textContent = '2';
+
+  // Reset review statuses
+  ['rv1','rv2','rv3'].forEach(function(id){
+    var status = document.getElementById(id + 'status');
+    status.className = 'rv-status no-response';
+    status.textContent = '\u26A0 No Response';
+    document.getElementById(id + 'draft').classList.remove('show');
+    document.getElementById(id + 'draftText').textContent = '';
+    document.getElementById(id + 'flash').classList.remove('show');
+  });
+
+  // Reset trend
+  document.getElementById('trendSection').classList.remove('show');
+  document.getElementById('revenueBadge').classList.remove('show');
+
+  document.getElementById('playBtn').style.display = 'inline-flex';
+  document.getElementById('replayBtn').classList.remove('show');
+}
+
+// Init stars on load
+buildStars('rv1stars', RV_STARS.rv1);
+buildStars('rv2stars', RV_STARS.rv2);
+buildStars('rv3stars', RV_STARS.rv3);
+buildHeaderStars(3.2);
+</script>
+</body>
+</html>

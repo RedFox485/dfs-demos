@@ -1,0 +1,342 @@
+/* DFS Demo Suite — Shared Styles */
+/* Extracted from booking-demo-v17 (9/10 reference) */
+
+/* ===========================
+   CSS VARIABLES
+   =========================== */
+:root {
+  /* Backgrounds */
+  --bg: #080a0f;
+  --surface: #0e1218;
+  --card: #161c24;
+
+  /* Brand colors */
+  --accent: #e87a3a;
+  --accent-hover: #ff8c4a;
+  --accent-muted: rgba(232, 122, 58, 0.12);
+  --accent-glow: rgba(232, 122, 58, 0.3);
+
+  /* Text */
+  --text-1: #e8e4df;
+  --text-2: #8a8580;
+  --text-3: #555;
+
+  /* Status colors */
+  --success: #56d364;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #3b82f6;
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.15);
+
+  /* iOS blue for customer phone */
+  --ios-blue: #007AFF;
+  --ios-gray: #E5E5EA;
+  --ios-bg: #F2F2F7;
+}
+
+/* ===========================
+   RESET & BASE
+   =========================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(135deg, #0a0c12, #1a1f2a);
+  min-height: 100vh;
+  color: var(--text-1);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===========================
+   PHONE FRAME (DFS Dark)
+   =========================== */
+.phone {
+  width: 280px;
+  height: 580px;
+  border-radius: 40px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+.phone-status-bar {
+  height: 30px;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: rgba(14, 18, 24, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.phone-status-icons {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 10px;
+}
+
+/* iOS-style phone (customer / light theme) */
+.phone-ios {
+  background: var(--ios-bg);
+  border-color: rgba(0,0,0,0.15);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.phone-ios .phone-status-bar {
+  background: rgba(242, 242, 247, 0.95);
+  color: #1c1c1e;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+/* ===========================
+   GLASS CARD
+   =========================== */
+.glass-card {
+  backdrop-filter: blur(8px);
+  background: rgba(22, 28, 36, 0.7);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.2);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+/* ===========================
+   MESSAGE BUBBLES
+   =========================== */
+.msg-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 6px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+}
+
+.msg-bubble.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Business sends (left aligned, dark) */
+.msg-bubble.from-biz {
+  background: rgba(30, 38, 50, 0.9);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+/* Customer sends (right aligned, blue) */
+.msg-bubble.from-customer {
+  background: var(--ios-blue);
+  color: #fff;
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  margin-left: auto;
+}
+
+/* iOS style customer messages (on light phone) */
+.msg-bubble.ios-from-biz {
+  background: var(--ios-gray);
+  color: #1c1c1e;
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.msg-bubble.ios-from-customer {
+  background: var(--ios-blue);
+  color: #fff;
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  margin-left: auto;
+}
+
+/* ===========================
+   TYPING INDICATOR
+   =========================== */
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  background: rgba(30, 38, 50, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  border-bottom-left-radius: 4px;
+  width: fit-content;
+  align-self: flex-start;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.typing-indicator.visible {
+  opacity: 1;
+}
+
+.typing-indicator.ios-style {
+  background: var(--ios-gray);
+  border: none;
+}
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-2);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* ===========================
+   STATUS BADGES
+   =========================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.badge-success { background: rgba(86, 211, 100, 0.15); color: var(--success); }
+.badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+.badge-danger  { background: rgba(239, 68, 68, 0.15);  color: var(--danger); }
+.badge-info    { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+.badge-accent  { background: var(--accent-muted); color: var(--accent); }
+
+/* ===========================
+   BUTTONS
+   =========================== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 24px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  text-decoration: none;
+  letter-spacing: -0.2px;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  transform: scale(1.02);
+}
+
+.btn-ghost {
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+
+.btn-ghost:hover {
+  background: var(--accent-muted);
+}
+
+/* ===========================
+   BACK NAV
+   =========================== */
+.back-nav {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 100;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: rgba(14, 18, 24, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+
+.back-link:hover {
+  color: var(--text-1);
+  border-color: var(--border-hover);
+}
+
+/* ===========================
+   CTA SECTION
+   =========================== */
+.cta-section {
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.cta-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+
+.cta-sub {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+/* ===========================
+   UTILITY
+   =========================== */
+.accent { color: var(--accent); }
+.success-color { color: var(--success); }
+.danger-color { color: var(--danger); }
+.muted { color: var(--text-2); }
+.mono { font-family: 'SF Mono', 'Fira Code', monospace; }
+
+/* Orange gradient top bar (brand mark) */
+.brand-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #d4682a, #e87a3a, #d4682a);
+  width: 100%;
+}

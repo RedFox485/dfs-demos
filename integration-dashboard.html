@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>System Integration Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #080f1e;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px;
+    color: #fff;
+  }
+  .context { text-align: center; margin-bottom: 20px; max-width: 360px; }
+  .context h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .context p { font-size: 12px; color: #64748b; }
+
+  .dashboard {
+    width: 100%;
+    max-width: 380px;
+    background: #0d1525;
+    border-radius: 16px;
+    border: 1px solid rgba(59,130,246,0.15);
+    overflow: hidden;
+  }
+  .dash-header {
+    padding: 14px 18px;
+    background: rgba(59,130,246,0.06);
+    border-bottom: 1px solid rgba(59,130,246,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .dash-title { font-size: 14px; font-weight: 700; }
+  .dash-status { font-size: 11px; color: #22c55e; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .dash-status .dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Hub and spoke layout */
+  .hub-area {
+    padding: 24px 18px;
+    position: relative;
+    min-height: 300px;
+  }
+
+  .center-hub {
+    width: 70px; height: 70px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; text-align: center;
+    line-height: 1.2;
+    z-index: 2;
+    box-shadow: 0 0 30px rgba(59,130,246,0.3);
+  }
+
+  .spoke-node {
+    position: absolute;
+    width: 56px; height: 56px;
+    border-radius: 12px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 600;
+    opacity: 0;
+    transition: all 0.5s ease;
+    z-index: 2;
+    cursor: pointer;
+  }
+  .spoke-node.visible { opacity: 1; }
+  .spoke-node .node-icon { font-size: 22px; margin-bottom: 2px; }
+
+  .spoke-node:nth-child(2) { top: 10px; left: 20px; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; }
+  .spoke-node:nth-child(3) { top: 10px; right: 20px; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: #60a5fa; }
+  .spoke-node:nth-child(4) { bottom: 10px; left: 20px; background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.3); color: #f97316; }
+  .spoke-node:nth-child(5) { bottom: 10px; right: 20px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #a855f7; }
+  .spoke-node:nth-child(6) { top: 50%; left: -4px; transform: translateY(-50%); background: rgba(236,72,153,0.15); border: 1px solid rgba(236,72,153,0.3); color: #ec4899; }
+  .spoke-node:nth-child(7) { top: 50%; right: -4px; transform: translateY(-50%); background: rgba(14,165,233,0.15); border: 1px solid rgba(14,165,233,0.3); color: #0ea5e9; }
+
+  /* Connection lines (SVG) */
+  .connections {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 1;
+  }
+  .conn-line {
+    stroke-dasharray: 200;
+    stroke-dashoffset: 200;
+    transition: stroke-dashoffset 0.8s ease;
+  }
+  .conn-line.active { stroke-dashoffset: 0; }
+
+  /* Activity feed */
+  .feed {
+    border-top: 1px solid rgba(59,130,246,0.1);
+    padding: 14px 18px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .feed-header {
+    font-size: 11px; font-weight: 700; color: #64748b;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+  .feed-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 6px 0;
+    opacity: 0; transform: translateX(-10px);
+    transition: all 0.3s ease;
+    font-size: 12px;
+  }
+  .feed-item.visible { opacity: 1; transform: translateX(0); }
+  .feed-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+  }
+  .feed-dot.green { background: #22c55e; }
+  .feed-dot.blue { background: #3b82f6; }
+  .feed-dot.orange { background: #f97316; }
+  .feed-dot.purple { background: #a855f7; }
+  .feed-text { color: #94a3b8; line-height: 1.4; }
+  .feed-text b { color: #e2e8f0; font-weight: 600; }
+  .feed-time { font-size: 10px; color: #334155; margin-left: auto; flex-shrink: 0; }
+
+  .start-btn {
+    background: #3b82f6; color: #fff; border: none;
+    padding: 14px 32px; border-radius: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 20px;
+  }
+  .start-btn:active { transform: scale(0.95); }
+  .tap-hint { color: #475569; font-size: 12px; text-align: center; margin-top: 12px; }
+  .reset-btn {
+    background: none; border: 1px solid #334155; color: #64748b;
+    font-size: 12px; padding: 6px 16px; border-radius: 6px; cursor: pointer;
+    margin-top: 12px; display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="context">
+    <h2>System Integration Hub</h2>
+    <p>Your calendar, CRM, email, and payments — all connected. When one updates, everything updates.</p>
+  </div>
+
+  <div class="dashboard">
+    <div class="dash-header">
+      <span class="dash-title">Your Business Hub</span>
+      <span class="dash-status"><span class="dot"></span> All Systems Connected</span>
+    </div>
+
+    <div class="hub-area">
+      <svg class="connections" viewBox="0 0 380 300">
+        <line class="conn-line" id="line1" x1="190" y1="150" x2="68" y2="50" stroke="#22c55e" stroke-width="1.5" opacity="0.4"/>
+        <line class="conn-line" id="line2" x1="190" y1="150" x2="312" y2="50" stroke="#3b82f6" stroke-width="1.5" opacity="0.4"/>
+        <line class="conn-line" id="line3" x1="190" y1="150" x2="68" y2="250" stroke="#f97316" stroke-width="1.5" opacity="0.4"/>
+        <line class="conn-line" id="line4" x1="190" y1="150" x2="312" y2="250" stroke="#a855f7" stroke-width="1.5" opacity="0.4"/>
+        <line class="conn-line" id="line5" x1="190" y1="150" x2="28" y2="150" stroke="#ec4899" stroke-width="1.5" opacity="0.4"/>
+        <line class="conn-line" id="line6" x1="190" y1="150" x2="352" y2="150" stroke="#0ea5e9" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+
+      <div class="center-hub">YOUR<br>SYSTEM</div>
+
+      <div class="spoke-node" id="node1">
+        <div class="node-icon">📅</div>
+        Calendar
+      </div>
+      <div class="spoke-node" id="node2">
+        <div class="node-icon">👥</div>
+        CRM
+      </div>
+      <div class="spoke-node" id="node3">
+        <div class="node-icon">📧</div>
+        Email
+      </div>
+      <div class="spoke-node" id="node4">
+        <div class="node-icon">💳</div>
+        Payments
+      </div>
+      <div class="spoke-node" id="node5">
+        <div class="node-icon">📱</div>
+        Texts
+      </div>
+      <div class="spoke-node" id="node6">
+        <div class="node-icon">📊</div>
+        Reports
+      </div>
+    </div>
+
+    <div class="feed">
+      <div class="feed-header">Live Activity</div>
+      <div class="feed-item" id="feed1">
+        <div class="feed-dot green"></div>
+        <div class="feed-text"><b>New booking</b> synced from Calendar to CRM</div>
+        <div class="feed-time">just now</div>
+      </div>
+      <div class="feed-item" id="feed2">
+        <div class="feed-dot blue"></div>
+        <div class="feed-text"><b>Confirmation email</b> sent automatically to customer</div>
+        <div class="feed-time">2s ago</div>
+      </div>
+      <div class="feed-item" id="feed3">
+        <div class="feed-dot orange"></div>
+        <div class="feed-text"><b>Invoice created</b> in QuickBooks from job details</div>
+        <div class="feed-time">4s ago</div>
+      </div>
+      <div class="feed-item" id="feed4">
+        <div class="feed-dot purple"></div>
+        <div class="feed-text"><b>SMS reminder</b> scheduled for tomorrow 9 AM</div>
+        <div class="feed-time">5s ago</div>
+      </div>
+      <div class="feed-item" id="feed5">
+        <div class="feed-dot green"></div>
+        <div class="feed-text"><b>Daily report</b> generated and emailed to you</div>
+        <div class="feed-time">6s ago</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn">Connect Systems</button>
+  <div class="tap-hint" id="hint">Watch everything connect in real time</div>
+  <button class="reset-btn" id="resetBtn">Reset Demo</button>
+
+<script>
+  var startBtn = document.getElementById('startBtn');
+  var resetBtn = document.getElementById('resetBtn');
+  var hint = document.getElementById('hint');
+
+  startBtn.addEventListener('click', function() { runDemo(); });
+  resetBtn.addEventListener('click', function() { resetDemo(); });
+
+  function runDemo() {
+    startBtn.style.display = 'none';
+
+    // Animate nodes appearing one by one with their connection lines
+    var nodes = ['node1','node2','node3','node4','node5','node6'];
+    var lines = ['line1','line2','line3','line4','line5','line6'];
+
+    for (var i = 0; i < nodes.length; i++) {
+      (function(idx) {
+        setTimeout(function() {
+          document.getElementById(nodes[idx]).classList.add('visible');
+          document.getElementById(lines[idx]).classList.add('active');
+        }, 400 * (idx + 1));
+      })(i);
+    }
+
+    // Feed items appear after all nodes connected
+    var feeds = ['feed1','feed2','feed3','feed4','feed5'];
+    for (var j = 0; j < feeds.length; j++) {
+      (function(idx) {
+        setTimeout(function() {
+          document.getElementById(feeds[idx]).classList.add('visible');
+        }, 3000 + (800 * idx));
+      })(j);
+    }
+
+    setTimeout(function() {
+      hint.textContent = 'One booking triggers 5 automated actions. Zero manual work.';
+      resetBtn.style.display = 'inline-block';
+    }, 7000);
+  }
+
+  function resetDemo() {
+    var nodes = ['node1','node2','node3','node4','node5','node6'];
+    var lines = ['line1','line2','line3','line4','line5','line6'];
+    var feeds = ['feed1','feed2','feed3','feed4','feed5'];
+    for (var i = 0; i < nodes.length; i++) { document.getElementById(nodes[i]).classList.remove('visible'); }
+    for (var i = 0; i < lines.length; i++) { document.getElementById(lines[i]).classList.remove('active'); }
+    for (var i = 0; i < feeds.length; i++) { document.getElementById(feeds[i]).classList.remove('visible'); }
+    hint.textContent = 'Watch everything connect in real time';
+    startBtn.style.display = 'block';
+    resetBtn.style.display = 'none';
+  }
+</script>
+</body>
+</html>

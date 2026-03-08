@@ -1,0 +1,1143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glass Booking App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #080a0f;
+            --surface: #0e1218;
+            --card: #161c24;
+            --accent: #d4702f;
+            --accent-hover: #e88040;
+            --text-1: #e8e4df;
+            --text-2: #8a8580;
+            --text-3: #555;
+            --success: #56d364;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0c12, #1a1f2a);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-1);
+        }
+
+        /* Phone Container */
+        .phone {
+            width: 280px;
+            height: 580px;
+            border-radius: 40px;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            background: var(--surface);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Phone Status Bar */
+        .status-bar {
+            height: 30px;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-2);
+            background: rgba(14, 18, 24, 0.8);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .time {
+            font-weight: 600;
+        }
+
+        .status-icons i {
+            margin-left: 4px;
+        }
+
+        /* App Container */
+        .app-container {
+            height: 550px;
+            overflow-y: auto;
+            padding: 12px;
+            position: relative;
+        }
+
+        /* Hide scrollbar but keep functionality */
+        .app-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .app-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .app-container::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* Progress Indicator */
+        .progress {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0 20px;
+            position: relative;
+        }
+
+        .progress-line {
+            position: absolute;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            width: 120px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            margin: 0 20px;
+            position: relative;
+            z-index: 2;
+            transition: all 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: var(--accent);
+            box-shadow: 0 0 10px rgba(212, 112, 47, 0.5);
+        }
+
+        /* Step Containers */
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        /* Back Button */
+        .back-btn {
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-1);
+            font-size: 18px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(22, 28, 36, 0.9);
+        }
+
+        /* Headers */
+        h2 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: var(--text-1);
+        }
+
+        .subtitle {
+            color: var(--text-2);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            backdrop-filter: blur(8px);
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        /* Service Cards */
+        .service-card {
+            display: flex;
+            align-items: center;
+            padding: 16px 14px;
+            opacity: 0.65;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .service-card.selected {
+            opacity: 1;
+            border-left-color: var(--accent);
+            background: rgba(212, 112, 47, 0.05);
+        }
+
+        .service-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            font-size: 20px;
+            color: #080808;
+        }
+
+        .service-info {
+            flex: 1;
+        }
+
+        .service-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .service-title {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .service-price {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .service-desc {
+            color: var(--text-2);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        /* Popular Badge */
+        .popular-badge {
+            position: relative;
+            margin-bottom: -8px;
+            z-index: 1;
+        }
+
+        .popular-badge span {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: #080808;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin: 0 auto;
+            box-shadow: 0 2px 8px rgba(212, 112, 47, 0.3);
+        }
+
+        /* Date Chips */
+        .date-scroll {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .date-container {
+            display: flex;
+            overflow-x: auto;
+            padding: 4px 0 12px;
+            scrollbar-width: none;
+        }
+
+        .date-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .date-chip {
+            flex-shrink: 0;
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-right: 8px;
+            text-align: center;
+            min-width: 70px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .date-chip.selected {
+            background: rgba(212, 112, 47, 0.15);
+            border-color: var(--accent);
+        }
+
+        .date-day {
+            font-size: 12px;
+            color: var(--text-2);
+            margin-bottom: 4px;
+        }
+
+        .date-num {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .date-month {
+            font-size: 12px;
+            color: var(--text-2);
+        }
+
+        /* Time Grid */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .time-slot {
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .time-slot.selected {
+            background: rgba(212, 112, 47, 0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-2);
+            margin-bottom: 6px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: var(--text-1);
+            font-size: 15px;
+            backdrop-filter: blur(8px);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: rgba(212, 112, 47, 0.5);
+        }
+
+        /* Photo Upload */
+        .photo-upload {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .photo-upload:hover {
+            border-color: rgba(212, 112, 47, 0.3);
+        }
+
+        .photo-upload i {
+            font-size: 32px;
+            color: var(--text-2);
+            margin-bottom: 10px;
+        }
+
+        .photo-upload p {
+            color: var(--text-2);
+            font-size: 14px;
+        }
+
+        /* Summary Card */
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: var(--text-2);
+            font-size: 14px;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* Timeline */
+        .timeline {
+            margin: 25px 0;
+            position: relative;
+        }
+
+        .timeline-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .timeline-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 40px;
+            height: 20px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .timeline-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 14px;
+            font-size: 14px;
+            color: var(--text-2);
+        }
+
+        .timeline-icon.active {
+            background: var(--success);
+            color: #080808;
+        }
+
+        .timeline-text h4 {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .timeline-text p {
+            font-size: 12px;
+            color: var(--text-2);
+        }
+
+        /* Success Checkmark */
+        .success-check {
+            width: 80px;
+            height: 80px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto 30px;
+            font-size: 36px;
+            color: #080808;
+            box-shadow: 0 8px 24px rgba(86, 211, 100, 0.3);
+        }
+
+        /* Glass Buttons */
+        .glass-button {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(212, 112, 47, 0.3);
+            border-radius: 12px;
+            font-weight: 700;
+            color: #080808;
+            border: none;
+            padding: 14px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: block;
+            text-align: center;
+        }
+
+        .glass-button:hover {
+            transform: translateY(-2px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px rgba(212, 112, 47, 0.4);
+        }
+
+        .glass-button.secondary {
+            background: rgba(22, 28, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            margin-top: 10px;
+        }
+
+        /* Bottom Bar */
+        .bottom-bar {
+            position: sticky;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            backdrop-filter: blur(12px);
+            background: rgba(14, 18, 24, 0.85);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .bottom-info {
+            flex: 1;
+        }
+
+        .bottom-service {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .bottom-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .bottom-next {
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(212, 112, 47, 0.3);
+            border-radius: 10px;
+            font-weight: 700;
+            color: #080808;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            min-width: 80px;
+        }
+
+        /* Fade edges for date scroll */
+        .fade-left, .fade-right {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 20px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .fade-left {
+            left: 0;
+            background: linear-gradient(to right, var(--surface), transparent);
+        }
+
+        .fade-right {
+            right: 0;
+            background: linear-gradient(to left, var(--surface), transparent);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(22, 28, 36, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-size: 14px;
+            color: var(--text-1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+    
+
+/* Layout fixes */
+.service-icon { width: 36px; height: 36px; font-size: 16px; margin-right: 12px; flex-shrink: 0; }
+.service-info { min-width: 0; }
+.service-title { font-size: 14px; }
+.service-price { font-size: 15px; white-space: nowrap; }
+.service-desc { font-size: 12px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+
+/* Stronger selected state */
+.service-card.selected {
+    opacity: 1 !important;
+    border-left: 3px solid var(--accent) !important;
+    background: rgba(212,112,47,0.08) !important;
+    box-shadow: 0 0 0 1px rgba(212,112,47,0.2), 0 0 20px rgba(212,112,47,0.1), 0 4px 12px rgba(0,0,0,0.3) !important;
+}
+.service-card:not(.selected) {
+    opacity: 0.55 !important;
+}
+.service-card.selected .service-icon {
+    box-shadow: 0 0 12px rgba(212,112,47,0.3);
+}
+/* Fix empty space and bottom bar */
+.phone-content { display: flex; flex-direction: column; }
+.step.active { flex: 1; }
+</style>
+</head>
+<body>
+    <a href="index.html" class="back-nav-link" style="position:fixed;top:20px;left:20px;z-index:100;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;background:rgba(14,18,24,0.85);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.08);color:#8a8580;font-size:12px;font-weight:600;text-decoration:none;font-family:-apple-system,sans-serif;letter-spacing:0.5px;" onmouseover="this.style.color='#e8e4df'" onmouseout="this.style.color='#8a8580'">&#8592; All Demos</a>
+    <div class="phone">
+        <div class="status-bar">
+            <div class="time">9:41</div>
+            <div class="status-icons">
+                <i class="fas fa-signal"></i>
+                <i class="fas fa-wifi"></i>
+                <i class="fas fa-battery-full"></i>
+            </div>
+        </div>
+        
+        <div class="app-container">
+            <!-- Progress Indicator -->
+            <div class="progress">
+                <div class="progress-line"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+            </div>
+            
+            <!-- Step 1: Service Selection -->
+            <div class="step active" id="step1">
+                <h2>Select Service</h2>
+                <p class="subtitle">Choose the service you need</p>
+                
+                <div class="popular-badge">
+                    <span>POPULAR</span>
+                </div>
+                <div class="glass-card service-card selected">
+                    <div class="service-icon">
+                        <i class="fas fa-wrench"></i>
+                    </div>
+                    <div class="service-info">
+                        <div class="service-header">
+                            <div class="service-title">Emergency Repair</div>
+                            <div class="service-price">$129</div>
+                        </div>
+                        <div class="service-desc">Fast response for urgent plumbing issues</div>
+                    </div>
+                </div>
+                
+                <div class="glass-card service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-faucet"></i>
+                    </div>
+                    <div class="service-info">
+                        <div class="service-header">
+                            <div class="service-title">Drain Cleaning</div>
+                            <div class="service-price">$99</div>
+                        </div>
+                        <div class="service-desc">Unclog sinks, showers, and main lines</div>
+                    </div>
+                </div>
+                
+                <div class="glass-card service-card">
+                    <div class="service-icon">
+                        <i class="fas fa-shower"></i>
+                    </div>
+                    <div class="service-info">
+                        <div class="service-header">
+                            <div class="service-title">Fixture Install</div>
+                            <div class="service-price">$179+</div>
+                        </div>
+                        <div class="service-desc">Install or replace faucets, toilets, etc.</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 2: Date & Time -->
+            <div class="step" id="step2">
+                <div class="back-btn">←</div>
+                <h2>Select Date & Time</h2>
+                <p class="subtitle">Choose when you'd like us to come</p>
+                
+                <div class="date-scroll">
+                    <div class="fade-left"></div>
+                    <div class="date-container">
+                        <div class="date-chip selected">
+                            <div class="date-day">TODAY</div>
+                            <div class="date-num">15</div>
+                            <div class="date-month">MAY</div>
+                        </div>
+                        <div class="date-chip">
+                            <div class="date-day">TUE</div>
+                            <div class="date-num">16</div>
+                            <div class="date-month">MAY</div>
+                        </div>
+                        <div class="date-chip">
+                            <div class="date-day">WED</div>
+                            <div class="date-num">17</div>
+                            <div class="date-month">MAY</div>
+                        </div>
+                        <div class="date-chip">
+                            <div class="date-day">THU</div>
+                            <div class="date-num">18</div>
+                            <div class="date-month">MAY</div>
+                        </div>
+                        <div class="date-chip">
+                            <div class="date-day">FRI</div>
+                            <div class="date-num">19</div>
+                            <div class="date-month">MAY</div>
+                        </div>
+                    </div>
+                    <div class="fade-right"></div>
+                </div>
+                
+                <h3 style="margin-top: 20px; font-size: 16px;">Available Times</h3>
+                <div class="time-grid">
+                    <div class="time-slot selected">9:00 AM</div>
+                    <div class="time-slot">10:30 AM</div>
+                    <div class="time-slot">12:00 PM</div>
+                    <div class="time-slot">1:30 PM</div>
+                    <div class="time-slot">3:00 PM</div>
+                    <div class="time-slot">4:30 PM</div>
+                </div>
+            </div>
+            
+            <!-- Step 3: Details -->
+            <div class="step" id="step3">
+                <div class="back-btn">←</div>
+                <h2>Your Details</h2>
+                <p class="subtitle">Tell us about your issue</p>
+                
+                <form>
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-input" value="Alex Johnson" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-input" value="(555) 123-4567" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-input" value="123 Main St, Apt 4B" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Issue Description</label>
+                        <textarea class="form-input" rows="3" placeholder="Describe the problem..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Upload Photo (Optional)</label>
+                        <div class="photo-upload glass-card">
+                            <i class="fas fa-camera"></i>
+                            <p>Tap to upload a photo of the issue</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Step 4: Confirmation -->
+            <div class="step" id="step4">
+                <div class="back-btn">←</div>
+                
+                <div class="success-check">
+                    <i class="fas fa-check"></i>
+                </div>
+                
+                <h2 style="text-align: center;">Booking Confirmed!</h2>
+                <p class="subtitle" style="text-align: center;">Your service request has been scheduled</p>
+                
+                <div class="glass-card" style="margin-top: 20px;">
+                    <div class="summary-row">
+                        <div class="summary-label">Service</div>
+                        <div class="summary-value">Emergency Repair</div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label">Date & Time</div>
+                        <div class="summary-value">May 15, 9:00 AM</div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label">Address</div>
+                        <div class="summary-value">123 Main St</div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-label">Total</div>
+                        <div class="summary-value" style="color: var(--accent);">$129.00</div>
+                    </div>
+                </div>
+                
+                <div class="timeline">
+                    <div class="timeline-step">
+                        <div class="timeline-icon active">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="timeline-text">
+                            <h4>Booking Confirmed</h4>
+                            <p>Your request has been received</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="timeline-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="timeline-text">
+                            <h4>Plumber Assigned</h4>
+                            <p>Within 1 hour</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="timeline-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="timeline-text">
+                            <h4>On The Way</h4>
+                            <p>You'll get a notification</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="glass-button secondary">View Booking Details</button>
+                <button class="glass-button" style="margin-top: 12px;">Done</button>
+            </div>
+        </div>
+        
+        <!-- Bottom Bar (Hidden on step 4) -->
+        <div class="bottom-bar" id="bottomBar">
+            <div class="bottom-info">
+                <div class="bottom-service">Emergency Repair</div>
+                <div class="bottom-price">$129.00</div>
+            </div>
+            <button class="bottom-next" id="nextButton">Next</button>
+        </div>
+        
+        <!-- Toast Notification -->
+        <div class="toast" id="toast">Booking confirmed successfully!</div>
+    </div>
+    
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // State
+    let currentStep = 1;
+    const totalSteps = 4;
+    const serviceData = [
+        { name: 'Emergency Repair', price: '$129' },
+        { name: 'Drain Cleaning', price: '$99' },
+        { name: 'Fixture Install +', price: '$199' }
+    ];
+    const timeSlotsByDate = {
+        'Wed 5': ['9:00 AM', '10:30 AM', '12:00 PM', '1:30 PM', '3:00 PM', '4:30 PM'],
+        'Thu 6': ['8:00 AM', '11:00 AM', '2:00 PM', '3:30 PM'],
+        'Fri 7': ['9:00 AM', '10:00 AM', '1:00 PM', '4:00 PM'],
+        'Sat 8': ['10:00 AM', '12:00 PM'],
+        'Sun 9': ['10:00 AM']
+    };
+    let selectedService = 0;
+    let selectedDate = 'Wed 5';
+    let selectedTime = '9:00 AM';
+
+    // Elements
+    const steps = document.querySelectorAll('.step');
+    const dots = document.querySelectorAll('.progress-dot');
+    const progressLine = document.querySelector('.progress-line');
+    const serviceCards = document.querySelectorAll('.service-card');
+    const dateChips = document.querySelectorAll('.date-chip');
+    const timeSlotsContainer = document.querySelector('.time-slots');
+    const backButtons = document.querySelectorAll('.back-btn');
+    const nextButton = document.getElementById('nextButton');
+    const bottomBar = document.getElementById('bottomBar');
+    const bottomInfo = document.querySelector('.bottom-info');
+    const bottomTime = document.querySelector('.bottom-time');
+    const toast = document.getElementById('toast');
+    const uploadArea = document.querySelector('.upload-area');
+    const step4Buttons = document.querySelectorAll('.step4-btn');
+
+    // Initialize
+    updateProgress();
+    updateBottomBar();
+    updateTimeSlots();
+
+    // Service card selection
+    serviceCards.forEach((card, index) => {
+        card.addEventListener('click', () => {
+            serviceCards.forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selectedService = index;
+            updateBottomBar();
+        });
+    });
+
+    // Date chip selection
+    dateChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            const dateText = chip.querySelector('.date-chip-day')?.textContent + ' ' + chip.querySelector('.date-chip-date')?.textContent;
+            if (!dateText) return;
+            
+            dateChips.forEach(c => c.classList.remove('selected'));
+            chip.classList.add('selected');
+            selectedDate = dateText.trim();
+            updateTimeSlots();
+            updateBottomBar();
+        });
+    });
+
+    // Time slot selection (delegated)
+    if (timeSlotsContainer) {
+        timeSlotsContainer.addEventListener('click', (e) => {
+            const slot = e.target.closest('.time-slot');
+            if (!slot) return;
+            
+            document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+            slot.classList.add('selected');
+            selectedTime = slot.textContent.trim();
+            updateBottomBar();
+        });
+    }
+
+    // Next button
+    nextButton.addEventListener('click', () => {
+        if (currentStep >= totalSteps) return;
+        
+        // Validate step 3
+        if (currentStep === 3) {
+            const inputs = document.querySelectorAll('.form-input');
+            let valid = true;
+            inputs.forEach(input => {
+                if (!input.value.trim()) valid = false;
+            });
+            if (!valid) {
+                alert('Please fill in all fields');
+                return;
+            }
+        }
+        
+        // Advance
+        const currentStepEl = document.getElementById(`step${currentStep}`);
+        const nextStepEl = document.getElementById(`step${currentStep + 1}`);
+        
+        currentStepEl.classList.remove('active');
+        currentStepEl.style.transform = 'translateX(-100%)';
+        
+        nextStepEl.classList.add('active');
+        nextStepEl.style.transform = 'translateX(0)';
+        
+        currentStep++;
+        updateProgress();
+        updateNextButton();
+        
+        // Hide bottom bar on step 4
+        if (currentStep === 4) {
+            bottomBar.style.display = 'none';
+        } else {
+            bottomBar.style.display = 'flex';
+        }
+    });
+
+    // Back buttons
+    backButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (currentStep <= 1) return;
+            
+            const currentStepEl = document.getElementById(`step${currentStep}`);
+            const prevStepEl = document.getElementById(`step${currentStep - 1}`);
+            
+            currentStepEl.classList.remove('active');
+            currentStepEl.style.transform = 'translateX(100%)';
+            
+            prevStepEl.classList.add('active');
+            prevStepEl.style.transform = 'translateX(0)';
+            
+            currentStep--;
+            updateProgress();
+            updateNextButton();
+            
+            // Show bottom bar if not step 4
+            if (currentStep !== 4) {
+                bottomBar.style.display = 'flex';
+            }
+        });
+    });
+
+    // Upload area
+    if (uploadArea) {
+        uploadArea.addEventListener('click', () => {
+            uploadArea.classList.toggle('uploaded');
+            if (uploadArea.classList.contains('uploaded')) {
+                uploadArea.innerHTML = '<div class="upload-text">Photo added ✓</div>';
+            } else {
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">+</div>
+                    <div class="upload-text">Upload photo of issue</div>
+                    <div class="upload-subtext">Optional</div>
+                `;
+            }
+        });
+    }
+
+    // Step 4 buttons
+    step4Buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.classList.contains('save-btn')) {
+                showToast('Booking saved to calendar!');
+            } else if (btn.classList.contains('share-btn')) {
+                showToast('Details sent via SMS!');
+            }
+        });
+    });
+
+    // Helper functions
+    function updateProgress() {
+        dots.forEach((dot, index) => {
+            dot.classList.remove('active', 'completed');
+            if (index + 1 < currentStep) {
+                dot.classList.add('completed');
+            } else if (index + 1 === currentStep) {
+                dot.classList.add('active');
+            }
+        });
+        
+        // Update progress line width
+        const progressPercent = ((currentStep - 1) / (totalSteps - 1)) * 100;
+        progressLine.style.width = `${progressPercent}%`;
+    }
+
+    function updateNextButton() {
+        if (currentStep === 3) {
+            nextButton.textContent = 'Confirm Booking';
+        } else if (currentStep === 4) {
+            nextButton.style.display = 'none';
+        } else {
+            nextButton.textContent = 'Next';
+            nextButton.style.display = 'block';
+        }
+    }
+
+    function updateBottomBar() {
+        // Update service info
+        if (bottomInfo && serviceData[selectedService]) {
+            bottomInfo.textContent = `${serviceData[selectedService].name} • ${serviceData[selectedService].price}`;
+        }
+        
+        // Update time display
+        if (bottomTime) {
+            if (currentStep >= 2) {
+                bottomTime.textContent = `${selectedDate} • ${selectedTime}`;
+                bottomTime.style.display = 'block';
+            } else {
+                bottomTime.style.display = 'none';
+            }
+        }
+    }
+
+    function updateTimeSlots() {
+        if (!timeSlotsContainer) return;
+        
+        const slots = timeSlotsByDate[selectedDate] || [];
+        const existingSlots = timeSlotsContainer.querySelectorAll('.time-slot');
+        
+        // Remove extra slots
+        existingSlots.forEach((slot, index) => {
+            if (index >= slots.length) {
+                slot.remove();
+            }
+        });
+        
+        // Update or add slots
+        slots.forEach((time, index) => {
+            let slot = existingSlots[index];
+            if (!slot) {
+                slot = document.createElement('div');
+                slot.className = 'time-slot';
+                timeSlotsContainer.appendChild(slot);
+            }
+            slot.textContent = time;
+            slot.classList.remove('selected');
+            if (time === selectedTime && selectedDate === selectedDate) {
+                slot.classList.add('selected');
+            }
+        });
+    }
+
+    function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 2500);
+    }
+
+    // CSS for animations (injected)
+    const style = document.createElement('style');
+    style.textContent = `
+        .step {
+            transition: transform 200ms ease;
+            transform: translateX(100%);
+        }
+        .step.active {
+            transform: translateX(0);
+        }
+        .progress-dot {
+            transition: all 200ms ease;
+        }
+        .progress-dot.completed {
+            transform: scale(1.2);
+        }
+        .toast {
+            transition: all 300ms ease;
+            opacity: 0;
+            transform: translateY(100%);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+</body>
+</html>

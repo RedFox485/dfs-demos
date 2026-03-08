@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No-Show Reduction — Danny Ford Systems</title>
+<style>
+:root {
+  --bg: #080a0f;
+  --surface: #0e1218;
+  --card: #161c24;
+  --accent: #e87a3a;
+  --accent-hover: #ff8c4a;
+  --accent-muted: rgba(232,122,58,0.12);
+  --accent-glow: rgba(232,122,58,0.3);
+  --text-1: #e8e4df;
+  --text-2: #8a8580;
+  --text-3: #475569;
+  --success: #56d364;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --border: rgba(255,255,255,0.08);
+  --ios-blue: #007AFF;
+  --ios-gray: #e5e5ea;
+  --ios-bg: #f2f2f7;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: linear-gradient(135deg, #0a0c12, #1a1f2a);
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-1);
+}
+
+.brand-bar { height: 3px; background: linear-gradient(90deg,#d4682a,#e87a3a,#d4682a); position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+.back-link { position: fixed; top: 14px; left: 16px; z-index: 200; display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; border-radius: 99px; background: rgba(8,10,15,0.88); backdrop-filter: blur(10px); border: 1px solid var(--border); color: var(--text-2); font-size: 11px; font-weight: 600; text-decoration: none; letter-spacing: 0.5px; transition: color 0.15s; }
+.back-link:hover { color: var(--text-1); }
+
+.page { display: flex; flex-direction: column; align-items: center; padding: 52px 20px 64px; min-height: 100vh; }
+
+.page-header { text-align: center; margin-bottom: 28px; max-width: 520px; margin-top: 20px; }
+.page-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.page-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 10px; }
+.page-title span { color: var(--accent); }
+.page-sub { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+.stat-bar { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; padding: 14px 22px; background: rgba(14,18,24,0.6); border: 1px solid var(--border); border-radius: 14px; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.35rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+.stat-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-top: 2px; }
+
+.play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; border-radius: 99px; font-size: 14px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; margin-bottom: 32px; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.play-btn:hover { background: var(--accent-hover); }
+@keyframes pulseGlow { 0%,100%{ box-shadow:0 0 0 0 var(--accent-glow); } 50%{ box-shadow:0 0 0 10px transparent; } }
+
+/* Main layout */
+.demo-wrap {
+  width: 100%; max-width: 560px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* Revenue counter */
+.revenue-overlay {
+  display: flex; gap: 12px; justify-content: center;
+  margin-bottom: 4px;
+}
+.rev-counter {
+  flex: 1; max-width: 200px;
+  padding: 10px 14px; border-radius: 12px;
+  text-align: center;
+}
+.rev-counter.at-risk { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); }
+.rev-counter.recovered { background: rgba(86,211,100,0.08); border: 1px solid rgba(86,211,100,0.2); }
+.rev-lbl { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-bottom: 4px; }
+.rev-num { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+.rev-num.warn { color: var(--warning); }
+.rev-num.ok   { color: var(--success); }
+
+/* Schedule panel */
+.schedule-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.schedule-header {
+  padding: 11px 14px 9px;
+  border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(10,14,20,0.7);
+}
+.sched-title { font-size: 12px; font-weight: 700; color: var(--text-1); }
+.sched-date  { font-size: 10px; color: var(--text-2); }
+
+.appt-list { padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+
+.appt-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 9px; border-radius: 9px;
+  background: var(--card);
+  border-left: 3px solid var(--border);
+  transition: border-color 0.4s, background 0.4s;
+  position: relative; overflow: hidden;
+}
+.appt-row.confirmed { border-left-color: var(--success); }
+.appt-row.pending   { border-left-color: var(--warning); animation: pendingPulse 2s ease-in-out infinite; }
+.appt-row.cancelled { border-left-color: var(--danger); }
+.appt-row.recovered { border-left-color: var(--success); }
+
+@keyframes pendingPulse { 0%,100%{border-left-color:rgba(245,158,11,0.4)} 50%{border-left-color:rgba(245,158,11,0.9)} }
+
+.appt-time { font-size: 10px; font-weight: 700; color: var(--text-2); width: 42px; flex-shrink: 0; }
+.appt-info { flex: 1; }
+.appt-name { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.appt-service { font-size: 9px; color: var(--text-2); margin-top: 1px; }
+.appt-price { font-size: 10px; font-weight: 700; color: var(--text-2); margin-left: auto; }
+.appt-status {
+  font-size: 8px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+  text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+}
+.st-confirmed { background: rgba(86,211,100,0.15); color: var(--success); }
+.st-pending   { background: rgba(245,158,11,0.15); color: var(--warning); }
+.st-cancelled { background: rgba(239,68,68,0.15); color: var(--danger); text-decoration: line-through; }
+.st-recovered { background: rgba(86,211,100,0.15); color: var(--success); }
+
+/* Flash effect on confirm */
+.appt-flash { position: absolute; inset: 0; background: rgba(86,211,100,0.1); opacity: 0; transition: opacity 0.4s; border-radius: 9px; }
+.appt-flash.show { opacity: 1; }
+
+/* Phone panel */
+.phone-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+  display: flex; align-items: flex-start; gap: 0;
+}
+
+.phone-wrap { flex-shrink: 0; padding: 12px 0 12px 12px; }
+
+.phone-mini {
+  width: 160px; height: 300px; border-radius: 24px;
+  border: 2px solid rgba(0,0,0,0.1); background: var(--ios-bg);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+}
+
+.phone-mini .sb {
+  height: 22px; padding: 0 10px; display: flex; justify-content: space-between; align-items: center;
+  font-size: 9px; font-weight: 600; color: #1c1c1e;
+  background: rgba(242,242,247,0.97); border-bottom: 1px solid rgba(0,0,0,0.06);
+  flex-shrink: 0;
+}
+
+.imsg-hdr { padding: 5px 8px 4px; text-align: center; background: rgba(242,242,247,0.95); border-bottom: 1px solid rgba(0,0,0,0.06); flex-shrink: 0; }
+.imsg-contact { font-size: 10px; font-weight: 700; color: #1c1c1e; }
+.imsg-sub { font-size: 8px; color: #636366; }
+
+.msg-thread { flex: 1; overflow-y: auto; padding: 7px 6px; display: flex; flex-direction: column; gap: 3px; background: var(--ios-bg); }
+.msg-thread::-webkit-scrollbar { display: none; }
+
+.mini-msg { max-width: 85%; padding: 6px 9px; border-radius: 13px; font-size: 10px; line-height: 1.4; opacity: 0; }
+.mini-msg.show { animation: msgPop 0.3s ease-out both; }
+@keyframes msgPop { from{opacity:0;transform:translateY(6px)scale(0.97)} to{opacity:1;transform:translateY(0)scale(1)} }
+.mini-msg.biz  { background: var(--ios-gray); color: #1c1c1e; align-self: flex-start; border-bottom-left-radius: 3px; }
+.mini-msg.cust { background: var(--ios-blue); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; margin-left: auto; }
+
+.mini-typing { display: none; padding: 6px 9px; background: var(--ios-gray); border-radius: 13px; border-bottom-left-radius: 3px; width: fit-content; gap: 3px; align-self: flex-start; }
+.mini-typing.show { display: flex; }
+.mini-dot { width: 5px; height: 5px; border-radius: 50%; background: #8e8e93; animation: tb 1.2s ease-in-out infinite; }
+.mini-dot:nth-child(2) { animation-delay: 0.2s; }
+.mini-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes tb { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-4px)} }
+
+/* Waitlist cascade */
+.waitlist-panel {
+  flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.wl-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); }
+.wl-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; opacity: 0; transform: translateX(8px); transition: opacity 0.4s, transform 0.4s; }
+.wl-item.show { opacity: 1; transform: translateX(0); }
+.wl-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.wl-info { flex: 1; }
+.wl-name { font-size: 10px; font-weight: 700; color: var(--text-1); }
+.wl-detail { font-size: 9px; color: var(--text-2); margin-top: 1px; }
+.wl-status { font-size: 8px; font-weight: 700; padding: 2px 6px; border-radius: 99px; text-transform: uppercase; }
+.wl-waiting   { background: rgba(245,158,11,0.15); color: var(--warning); }
+.wl-timeout   { background: rgba(239,68,68,0.12); color: var(--danger); }
+.wl-confirmed { background: rgba(86,211,100,0.15); color: var(--success); }
+
+/* Timer */
+.wl-timer { font-size: 9px; font-weight: 700; color: var(--warning); font-variant-numeric: tabular-nums; }
+
+/* Impact */
+.impact-box {
+  background: rgba(86,211,100,0.07); border: 1px solid rgba(86,211,100,0.18);
+  border-radius: 14px; padding: 16px; text-align: center;
+  display: none;
+}
+.impact-box.show { display: block; animation: fadeInUp 0.5s ease-out both; }
+.impact-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--success); margin-bottom: 12px; }
+.impact-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.impact-stat { background: rgba(14,18,24,0.5); border-radius: 8px; padding: 10px; }
+.impact-stat-num  { font-size: 1.2rem; font-weight: 800; color: var(--success); letter-spacing: -0.3px; }
+.impact-stat-lbl  { font-size: 9px; color: var(--text-2); margin-top: 2px; }
+
+.replay-btn { display: none; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 99px; font-size: 11px; font-weight: 600; background: transparent; color: var(--text-2); border: 1px solid var(--border); cursor: pointer; margin-top: 14px; transition: all 0.15s; }
+.replay-btn:hover { color: var(--text-1); }
+.replay-btn.show { display: inline-flex; }
+
+.cta-section { text-align: center; padding: 44px 20px 16px; max-width: 440px; width: 100%; }
+.cta-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
+.cta-sub { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 7px; padding: 13px 24px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; text-decoration: none; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.cta-btn:hover { background: var(--accent-hover); }
+
+@keyframes fadeInUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+<div class="brand-bar"></div>
+<a href="index.html" class="back-link">&#8592; All Demos</a>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-label">No-Show Reduction</div>
+    <h1 class="page-title">The average salon loses<br><span>$35K/year to no-shows</span></h1>
+    <p class="page-sub">Watch Bella Salon recover a cancelled $180 slot in under 4 minutes &mdash; automatically.</p>
+  </div>
+
+  <div class="stat-bar">
+    <div class="stat-item">
+      <div class="stat-num">$35K</div>
+      <div class="stat-label">Lost per year avg</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">70%</div>
+      <div class="stat-label">No-shows recovered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">4 min</div>
+      <div class="stat-label">Waitlist fill time</div>
+    </div>
+  </div>
+
+  <button class="play-btn" id="playBtn" onclick="startDemo()">&#9654; Play Demo</button>
+
+  <div class="demo-wrap">
+
+    <!-- Revenue counters -->
+    <div class="revenue-overlay">
+      <div class="rev-counter at-risk">
+        <div class="rev-lbl">At Risk</div>
+        <div class="rev-num warn" id="atRiskNum">$515</div>
+      </div>
+      <div class="rev-counter recovered">
+        <div class="rev-lbl">Recovered</div>
+        <div class="rev-num ok" id="recoveredNum">$0</div>
+      </div>
+    </div>
+
+    <!-- Schedule -->
+    <div class="schedule-panel">
+      <div class="schedule-header">
+        <div class="sched-title">Bella Salon</div>
+        <div class="sched-date">Thursday, Mar 13</div>
+      </div>
+      <div class="appt-list" id="apptList">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Phone + waitlist -->
+    <div class="phone-panel" id="phonePanel" style="display:none">
+      <div class="phone-wrap">
+        <div class="phone-mini">
+          <div class="sb">
+            <span>1:42 PM</span>
+            <span style="font-size:8px">94%</span>
+          </div>
+          <div class="imsg-hdr">
+            <div class="imsg-contact">Bella Salon</div>
+            <div class="imsg-sub">Reminder Thread</div>
+          </div>
+          <div class="msg-thread" id="miniMsgThread">
+            <div class="mini-typing" id="miniTyping">
+              <div class="mini-dot"></div><div class="mini-dot"></div><div class="mini-dot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="waitlist-panel">
+        <div class="wl-title">Waitlist Cascade</div>
+        <div id="wlList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+
+    <!-- Impact -->
+    <div class="impact-box" id="impactBox">
+      <div class="impact-title">&#9989; End of Day Results</div>
+      <div class="impact-stats">
+        <div class="impact-stat">
+          <div class="impact-stat-num">0</div>
+          <div class="impact-stat-lbl">No-shows today</div>
+        </div>
+        <div class="impact-stat">
+          <div class="impact-stat-num">$180</div>
+          <div class="impact-stat-lbl">Slot recovered</div>
+        </div>
+        <div class="impact-stat">
+          <div class="impact-stat-num">$2,800</div>
+          <div class="impact-stat-lbl">Monthly impact</div>
+        </div>
+        <div class="impact-stat">
+          <div class="impact-stat-num">$33.6K</div>
+          <div class="impact-stat-lbl">Annual recovery</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /demo-wrap -->
+
+  <button class="replay-btn" id="replayBtn" onclick="resetDemo()">&#8635; Watch Again</button>
+
+  <div class="cta-section">
+    <div class="cta-title">Stop leaving empty chairs.</div>
+    <div class="cta-sub">Free 2-week pilot &mdash; we set up the reminder sequence, you see your no-show rate drop.</div>
+    <a href="mailto:dannyfordsystems@gmail.com?subject=Free Pilot — No-Show Reduction" class="cta-btn">
+      Get the Free 2-Week Pilot &#8594;
+    </a>
+  </div>
+
+</div>
+
+<script>
+var APPTS = [
+  { time:'9:00', name:'Sarah', service:'Cut & Color',   price:'$85',  id:'a1', statusClass:'st-confirmed', rowClass:'confirmed', statusText:'\u2713 Confirmed' },
+  { time:'10:00', name:'Mike',    service:"Men's Cut",      price:'$35',  id:'a2', statusClass:'st-confirmed', rowClass:'confirmed', statusText:'\u2713 Confirmed' },
+  { time:'11:00', name:'Jessica', service:'Highlights',     price:'$120', id:'a3', statusClass:'st-pending',   rowClass:'pending',   statusText:'\u23F3 No Response' },
+  { time:'1:00',  name:'Rachel',  service:'Cut & Blowout',  price:'$65',  id:'a4', statusClass:'st-pending',   rowClass:'pending',   statusText:'\u23F3 No Response' },
+  { time:'2:00',  name:'Tom',     service:'Beard Trim',     price:'$25',  id:'a5', statusClass:'st-confirmed', rowClass:'confirmed', statusText:'\u2713 Confirmed' },
+  { time:'3:00',  name:'Lisa',    service:'Full Color',     price:'$150', id:'a6', statusClass:'st-pending',   rowClass:'pending',   statusText:'\u23F3 No Response' },
+  { time:'4:00',  name:'Amy',     service:'Cut',            price:'$45',  id:'a7', statusClass:'st-confirmed', rowClass:'confirmed', statusText:'\u2713 Confirmed' },
+  { time:'5:00',  name:'Karen',   service:'Balayage',       price:'$180', id:'a8', statusClass:'st-cancelled', rowClass:'cancelled', statusText:'\u2717 Cancelled' }
+];
+
+var REMINDER_MSGS = [
+  { from:'biz',  text:"Hey Jessica! Your highlights with Bella are tomorrow at 11 AM. Looking forward to seeing you! Reply YES to confirm \uD83D\uDC87\u200D\u2640\uFE0F" },
+  { from:'cust', text:"YES! See you tomorrow \uD83D\uDE0A" }
+];
+
+var WAITLIST = [
+  { name:'Diana C.', avatar:'D', color:'#667eea', detail:'Waitlist #1 \u00B7 Balayage', id:'wl1', statusClass:'wl-waiting', statusText:'Sent' },
+  { name:'Natalie R.', avatar:'N', color:'#e87a3a', detail:'Waitlist #2 \u00B7 Balayage', id:'wl2', statusClass:'wl-confirmed', statusText:'Confirmed \u2713' }
+];
+
+var running = false;
+var timerInterval = null;
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className = cls; return e; }
+
+function buildSchedule(){
+  var list = document.getElementById('apptList');
+  list.textContent = '';
+  APPTS.forEach(function(a){
+    var row = el('div','appt-row ' + a.rowClass); row.id = 'row-' + a.id;
+    var time = el('div','appt-time'); time.textContent = a.time;
+    var info = el('div','appt-info');
+    var name = el('div','appt-name'); name.textContent = a.name;
+    var svc  = el('div','appt-service'); svc.textContent = a.service;
+    info.appendChild(name); info.appendChild(svc);
+    var price = el('div','appt-price'); price.textContent = a.price;
+    var status = el('div','appt-status ' + a.statusClass); status.textContent = a.statusText; status.id = 'st-' + a.id;
+    var flash = el('div','appt-flash'); flash.id = 'fl-' + a.id;
+    row.appendChild(time); row.appendChild(info); row.appendChild(price); row.appendChild(status); row.appendChild(flash);
+    list.appendChild(row);
+  });
+}
+
+async function confirmAppt(apptId, newStatusText){
+  var row    = document.getElementById('row-' + apptId);
+  var status = document.getElementById('st-' + apptId);
+  var flash  = document.getElementById('fl-' + apptId);
+  row.className = 'appt-row confirmed';
+  status.className = 'appt-status st-confirmed';
+  status.textContent = newStatusText || '\u2713 Confirmed';
+  flash.classList.add('show');
+  setTimeout(function(){ flash.classList.remove('show'); }, 700);
+}
+
+async function addMiniMsg(from, text){
+  var thread = document.getElementById('miniMsgThread');
+  var typer  = document.getElementById('miniTyping');
+
+  if(from === 'biz'){
+    typer.classList.add('show');
+    thread.appendChild(typer);
+    thread.scrollTop = thread.scrollHeight;
+    await sleep(1200);
+    typer.classList.remove('show');
+  }
+
+  var b = el('div','mini-msg ' + from);
+  b.textContent = text;
+  thread.insertBefore(b, typer);
+  thread.scrollTop = thread.scrollHeight;
+  await sleep(40);
+  b.classList.add('show');
+  await sleep(300);
+}
+
+function addWaitlistItem(w){
+  var list = document.getElementById('wlList');
+  var item = el('div','wl-item'); item.id = w.id;
+  var avatar = el('div','wl-avatar');
+  avatar.textContent = w.avatar;
+  avatar.style.background = w.color + '22';
+  avatar.style.color = w.color;
+  var info = el('div','wl-info');
+  var name   = el('div','wl-name'); name.textContent = w.name;
+  var detail = el('div','wl-detail'); detail.textContent = w.detail;
+  info.appendChild(name); info.appendChild(detail);
+  var status = el('div','wl-status ' + w.statusClass); status.textContent = w.statusText; status.id = 'wlst-' + w.id;
+  item.appendChild(avatar); item.appendChild(info); item.appendChild(status);
+  list.appendChild(item);
+  setTimeout(function(){ item.classList.add('show'); }, 50);
+}
+
+function animCounter(elId, from, to, dur, prefix){
+  var element = document.getElementById(elId);
+  var start = Date.now();
+  return new Promise(function(resolve){
+    function tick(){
+      var elapsed = Date.now() - start;
+      var p = Math.min(elapsed / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      var val = Math.round(from + (to - from) * eased);
+      element.textContent = (prefix || '') + '$' + val;
+      if(p < 1) requestAnimationFrame(tick);
+      else { element.textContent = (prefix || '') + '$' + to; resolve(); }
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+async function startDemo(){
+  if(running) return;
+  running = true;
+  document.getElementById('playBtn').style.display = 'none';
+
+  buildSchedule();
+  await sleep(800);
+
+  // Show phone panel
+  document.getElementById('phonePanel').style.display = 'flex';
+
+  // Step 1: Jessica confirms via reminder
+  await sleep(400);
+  await addMiniMsg('biz', REMINDER_MSGS[0].text);
+  await sleep(600);
+  await addMiniMsg('cust', REMINDER_MSGS[1].text);
+  await sleep(400);
+  await confirmAppt('a3', '\u2713 Confirmed');
+
+  // Update at-risk counter
+  animCounter('atRiskNum', 515, 395, 800, '');
+  await sleep(900);
+
+  // Step 2: Cancellation — Karen cancels
+  var row8   = document.getElementById('row-a8');
+  var status8 = document.getElementById('st-a8');
+  // Karen is already cancelled in initial state — show it animate in more dramatically
+  row8.style.animation = 'none';
+  // Add "CANCELLED" flash
+  var fl8 = document.getElementById('fl-a8');
+  fl8.style.background = 'rgba(239,68,68,0.12)';
+  fl8.classList.add('show');
+  setTimeout(function(){ fl8.classList.remove('show'); }, 1000);
+
+  // Waitlist cascade
+  var wlList = document.getElementById('wlList');
+  wlList.textContent = '';
+
+  await sleep(600);
+
+  // Diana — waitlist #1
+  addWaitlistItem({ name:'Diana C.', avatar:'D', color:'#667eea', detail:'Text sent \u00B7 15:00 timer', id:'wl1', statusClass:'wl-waiting', statusText:'Waiting' });
+  await sleep(1200);
+
+  // Timer counts down (fast, 3 seconds)
+  var wlst1 = document.getElementById('wlst-wl1');
+  var timerVal = 15;
+  await new Promise(function(resolve){
+    var t = setInterval(function(){
+      timerVal--;
+      if(wlst1) wlst1.textContent = timerVal + 's';
+      if(timerVal <= 0){ clearInterval(t); resolve(); }
+    }, 100);
+  });
+
+  // Diana times out
+  if(wlst1){ wlst1.className = 'wl-status wl-timeout'; wlst1.textContent = 'No reply'; }
+  await sleep(600);
+
+  // Natalie — waitlist #2
+  addWaitlistItem({ name:'Natalie R.', avatar:'N', color:'#e87a3a', detail:'Text sent \u00B7 balayage', id:'wl2', statusClass:'wl-waiting', statusText:'Sent' });
+  await sleep(800);
+
+  // Natalie confirms
+  var wlst2 = document.getElementById('wlst-wl2');
+  if(wlst2){ wlst2.className = 'wl-status wl-confirmed'; wlst2.textContent = 'Confirmed \u2713'; }
+
+  // Slot recovered
+  await sleep(400);
+  var row8b   = document.getElementById('row-a8');
+  var st8b    = document.getElementById('st-a8');
+  if(row8b){ row8b.className = 'appt-row recovered'; }
+  if(st8b){ st8b.className = 'appt-status st-recovered'; st8b.textContent = '\u2713 Recovered'; }
+
+  var name8 = row8b ? row8b.querySelector('.appt-name') : null;
+  if(name8) name8.textContent = 'Natalie';
+  var svc8 = row8b ? row8b.querySelector('.appt-service') : null;
+  if(svc8) svc8.textContent = 'Balayage (recovered)';
+
+  var fl8b = document.getElementById('fl-a8');
+  if(fl8b){ fl8b.style.background = 'rgba(86,211,100,0.12)'; fl8b.classList.add('show'); setTimeout(function(){ fl8b.classList.remove('show'); }, 800); }
+
+  // Update counters
+  animCounter('atRiskNum', 395, 35, 1000, '');
+  animCounter('recoveredNum', 0, 180, 1000, '');
+  await sleep(1000);
+
+  // Confirm remaining pending appts
+  await confirmAppt('a4', '\u2713 Confirmed');
+  await sleep(300);
+  await confirmAppt('a6', '\u2713 Confirmed');
+
+  await sleep(600);
+  animCounter('atRiskNum', 35, 0, 600, '');
+  document.getElementById('atRiskNum').textContent = '$0';
+
+  await sleep(800);
+
+  // Show impact
+  document.getElementById('impactBox').classList.add('show');
+  setTimeout(function(){ document.getElementById('replayBtn').classList.add('show'); }, 1500);
+}
+
+function resetDemo(){
+  running = false;
+
+  buildSchedule();
+
+  document.getElementById('phonePanel').style.display = 'none';
+  document.getElementById('miniMsgThread').textContent = '';
+
+  var tb = document.createElement('div');
+  tb.className = 'mini-typing'; tb.id = 'miniTyping';
+  tb.appendChild(Object.assign(document.createElement('div'),{className:'mini-dot'}));
+  tb.appendChild(Object.assign(document.createElement('div'),{className:'mini-dot'}));
+  tb.appendChild(Object.assign(document.createElement('div'),{className:'mini-dot'}));
+  document.getElementById('miniMsgThread').appendChild(tb);
+
+  document.getElementById('wlList').textContent = '';
+  document.getElementById('atRiskNum').textContent = '$515';
+  document.getElementById('recoveredNum').textContent = '$0';
+  document.getElementById('impactBox').classList.remove('show');
+  document.getElementById('replayBtn').classList.remove('show');
+  document.getElementById('playBtn').style.display = 'inline-flex';
+}
+
+buildSchedule();
+</script>
+</body>
+</html>

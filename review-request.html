@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Automated Review Request Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #080f1e;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px;
+  }
+  .context { text-align: center; margin-bottom: 16px; max-width: 340px; }
+  .context h2 { font-size: 16px; color: #fff; font-weight: 700; margin-bottom: 4px; }
+  .context p { font-size: 12px; color: #64748b; }
+
+  .phone {
+    width: 320px; background: #000; border-radius: 36px;
+    border: 3px solid #1a1a2e; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .status-bar {
+    display: flex; justify-content: space-between;
+    padding: 12px 24px 6px; font-size: 12px; font-weight: 600; color: #fff;
+  }
+
+  /* Notification banner */
+  .notif-banner {
+    margin: 8px 12px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(20px);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    opacity: 0;
+    transform: translateY(-20px);
+    transition: all 0.4s ease;
+  }
+  .notif-banner.visible {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .notif-top {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  .notif-icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: #22c55e; display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .notif-app { font-size: 12px; font-weight: 600; color: #94a3b8; }
+  .notif-time { font-size: 11px; color: #475569; margin-left: auto; }
+  .notif-text { font-size: 14px; color: #e2e8f0; line-height: 1.4; }
+
+  /* Messages */
+  .messages-area {
+    padding: 16px; min-height: 420px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
+  }
+  .msg {
+    max-width: 82%; padding: 10px 14px; border-radius: 18px;
+    font-size: 14px; line-height: 1.4;
+    opacity: 0; transform: translateY(10px); transition: all 0.3s ease;
+    display: none;
+  }
+  .msg.visible { opacity: 1; transform: translateY(0); display: block; }
+  .msg.outgoing {
+    background: #22c55e; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px;
+  }
+  .msg.incoming {
+    background: #1e3a5f; color: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 4px;
+  }
+  .msg-time { font-size: 10px; color: #475569; text-align: center; padding: 4px; display: none; }
+  .msg-time.visible { display: block; }
+
+  .typing-indicator {
+    align-self: flex-start; background: #1e3a5f;
+    padding: 12px 18px; border-radius: 18px;
+    display: none; gap: 4px;
+  }
+  .typing-indicator.visible { display: flex; }
+  .typing-dot {
+    width: 7px; height: 7px; background: #64748b; border-radius: 50%;
+    animation: bounce 1.4s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  /* Google review mockup */
+  .review-card {
+    background: #fff; border-radius: 12px; padding: 16px;
+    margin: 8px 0; display: none; opacity: 0; transition: all 0.4s ease;
+    align-self: center; width: 90%;
+  }
+  .review-card.visible { display: block; opacity: 1; }
+  .review-card-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .g-logo {
+    width: 32px; height: 32px; border-radius: 6px;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 20px; color: #4285f4;
+  }
+  .g-text { font-size: 13px; color: #333; font-weight: 600; }
+  .g-sub { font-size: 11px; color: #888; }
+  .stars {
+    display: flex; gap: 4px; justify-content: center; margin: 12px 0;
+  }
+  .star {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; cursor: pointer; transition: transform 0.2s;
+    filter: grayscale(1); opacity: 0.4;
+  }
+  .star.lit { filter: grayscale(0); opacity: 1; transform: scale(1.1); }
+  .review-prompt {
+    text-align: center; font-size: 13px; color: #666; margin-top: 8px;
+  }
+
+  .start-btn {
+    display: block; margin: 0 auto;
+    background: #22c55e; color: #fff; border: none;
+    padding: 14px 32px; border-radius: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-top: 20px;
+  }
+  .start-btn:active { transform: scale(0.95); }
+
+  .tap-hint { color: #475569; font-size: 12px; text-align: center; margin-top: 16px; }
+  .tap-hint b { color: #94a3b8; }
+  .reset-btn {
+    background: none; border: 1px solid #334155; color: #64748b;
+    font-size: 12px; padding: 6px 16px; border-radius: 6px; cursor: pointer;
+    margin-top: 12px; display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="context">
+    <h2>Automated Review Requests</h2>
+    <p>A job is marked complete. The customer gets a text. Watch the 5-star review roll in.</p>
+  </div>
+
+  <div class="phone">
+    <div class="status-bar">
+      <span>2:45 PM</span>
+      <span>5G ▐▐▐▐</span>
+    </div>
+
+    <!-- Notification -->
+    <div class="notif-banner" id="notif">
+      <div class="notif-top">
+        <div class="notif-icon">💬</div>
+        <span class="notif-app">Messages</span>
+        <span class="notif-time">now</span>
+      </div>
+      <div class="notif-text">New message from Premier Plumbing</div>
+    </div>
+
+    <div class="messages-area" id="msgArea">
+      <div class="msg-time" id="timeLabel">Today, 2:45 PM</div>
+      <div class="msg outgoing" id="msg1">Hi Marcus! Thanks for choosing Premier Plumbing today. We hope everything went great with your faucet repair!</div>
+      <div class="msg outgoing" id="msg2">Would you mind leaving us a quick review? It really helps small businesses like ours.</div>
+      <div class="msg outgoing" id="msg3">Just tap here: ★ Leave a Google Review</div>
+
+      <div class="typing-indicator" id="typing">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+
+      <div class="msg incoming" id="msg4">Sure thing! You guys did great work</div>
+
+      <!-- Google review card mockup -->
+      <div class="review-card" id="reviewCard">
+        <div class="review-card-header">
+          <div class="g-logo">G</div>
+          <div>
+            <div class="g-text">Premier Plumbing</div>
+            <div class="g-sub">Rate your experience</div>
+          </div>
+        </div>
+        <div class="stars" id="stars">
+          <div class="star" data-star="1">★</div>
+          <div class="star" data-star="2">★</div>
+          <div class="star" data-star="3">★</div>
+          <div class="star" data-star="4">★</div>
+          <div class="star" data-star="5">★</div>
+        </div>
+        <div class="review-prompt" id="reviewPrompt">Tap a star to rate</div>
+      </div>
+
+      <div class="msg-time auto-label" id="autoLabel" style="color:#22c55e">Sent automatically when job marked complete in your system</div>
+    </div>
+  </div>
+
+  <button class="start-btn" id="startBtn">Start Demo</button>
+  <div class="tap-hint" id="hint">Simulates what the customer sees on their phone</div>
+  <button class="reset-btn" id="resetBtn">Reset Demo</button>
+
+<script>
+  var startBtn = document.getElementById('startBtn');
+  var resetBtn = document.getElementById('resetBtn');
+
+  startBtn.addEventListener('click', function() { runDemo(); });
+  resetBtn.addEventListener('click', function() { resetDemo(); });
+
+  // Star rating interaction
+  var stars = document.querySelectorAll('.star');
+  for (var i = 0; i < stars.length; i++) {
+    stars[i].addEventListener('click', function() {
+      var rating = parseInt(this.getAttribute('data-star'));
+      for (var j = 0; j < stars.length; j++) {
+        if (j < rating) {
+          stars[j].classList.add('lit');
+        } else {
+          stars[j].classList.remove('lit');
+        }
+      }
+      document.getElementById('reviewPrompt').textContent = rating + ' stars — Thanks Marcus!';
+      document.getElementById('hint').textContent = 'New 5-star review. Zero effort from the business owner.';
+      resetBtn.style.display = 'inline-block';
+    });
+  }
+
+  function runDemo() {
+    startBtn.style.display = 'none';
+
+    // Notification drops in
+    setTimeout(function() {
+      document.getElementById('notif').classList.add('visible');
+    }, 300);
+
+    // Hide notification, show time label
+    setTimeout(function() {
+      document.getElementById('notif').classList.remove('visible');
+      document.getElementById('timeLabel').classList.add('visible');
+    }, 2000);
+
+    // First message
+    setTimeout(function() {
+      document.getElementById('msg1').classList.add('visible');
+    }, 2500);
+
+    // Second message
+    setTimeout(function() {
+      document.getElementById('msg2').classList.add('visible');
+    }, 3500);
+
+    // Review link
+    setTimeout(function() {
+      document.getElementById('msg3').classList.add('visible');
+    }, 4500);
+
+    // Auto label
+    setTimeout(function() {
+      document.getElementById('autoLabel').classList.add('visible');
+    }, 5200);
+
+    // Customer typing
+    setTimeout(function() {
+      document.getElementById('typing').classList.add('visible');
+    }, 6500);
+
+    // Customer reply
+    setTimeout(function() {
+      document.getElementById('typing').classList.remove('visible');
+      document.getElementById('msg4').classList.add('visible');
+    }, 8000);
+
+    // Google review card appears
+    setTimeout(function() {
+      document.getElementById('reviewCard').classList.add('visible');
+      document.getElementById('hint').textContent = 'Tap 5 stars to complete the review';
+    }, 9000);
+  }
+
+  function resetDemo() {
+    var els = ['msg1','msg2','msg3','msg4','timeLabel','autoLabel','reviewCard'];
+    for (var i = 0; i < els.length; i++) {
+      document.getElementById(els[i]).classList.remove('visible');
+    }
+    document.getElementById('typing').classList.remove('visible');
+    document.getElementById('notif').classList.remove('visible');
+    for (var j = 0; j < stars.length; j++) { stars[j].classList.remove('lit'); }
+    document.getElementById('reviewPrompt').textContent = 'Tap a star to rate';
+    document.getElementById('hint').textContent = 'Simulates what the customer sees on their phone';
+    startBtn.style.display = 'block';
+    resetBtn.style.display = 'none';
+  }
+</script>
+</body>
+</html>

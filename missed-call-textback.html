@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Missed Call Text-Back — Danny Ford Systems</title>
+<style>
+:root {
+  --bg: #080a0f;
+  --surface: #0e1218;
+  --card: #161c24;
+  --accent: #e87a3a;
+  --accent-hover: #ff8c4a;
+  --accent-muted: rgba(232,122,58,0.12);
+  --accent-glow: rgba(232,122,58,0.3);
+  --text-1: #e8e4df;
+  --text-2: #8a8580;
+  --text-3: #475569;
+  --success: #56d364;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --border: rgba(255,255,255,0.08);
+  --ios-blue: #007AFF;
+  --ios-gray: #e5e5ea;
+  --ios-bg: #f2f2f7;
+  --ios-text: #1c1c1e;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: linear-gradient(135deg, #0a0c12, #1a1f2a);
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-1);
+}
+
+.brand-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #d4682a, #e87a3a, #d4682a);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+}
+
+.back-link {
+  position: fixed; top: 14px; left: 16px; z-index: 200;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 13px; border-radius: 99px;
+  background: rgba(8,10,15,0.88); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); color: var(--text-2);
+  font-size: 11px; font-weight: 600; text-decoration: none;
+  letter-spacing: 0.5px; transition: color 0.15s;
+}
+.back-link:hover { color: var(--text-1); }
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 52px 20px 64px;
+  min-height: 100vh;
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: 28px;
+  max-width: 520px;
+  margin-top: 20px;
+}
+
+.page-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 10px;
+}
+
+.page-title {
+  font-size: 1.85rem; font-weight: 800;
+  letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 10px;
+}
+.page-title span { color: var(--accent); }
+
+.page-sub {
+  color: var(--text-2); font-size: 14px; line-height: 1.6;
+}
+
+/* Stats */
+.stat-bar {
+  display: flex; gap: 28px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 28px;
+  padding: 14px 22px;
+  background: rgba(14,18,24,0.6);
+  border: 1px solid var(--border); border-radius: 14px;
+}
+.stat-item { text-align: center; }
+.stat-num {
+  font-size: 1.35rem; font-weight: 800;
+  color: var(--accent); letter-spacing: -0.5px;
+}
+.stat-label {
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-3); margin-top: 2px;
+}
+
+/* Play button */
+.play-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 26px; border-radius: 99px;
+  font-size: 14px; font-weight: 700;
+  background: var(--accent); color: #000;
+  border: none; cursor: pointer;
+  margin-bottom: 32px;
+  transition: background 0.15s;
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+.play-btn:hover { background: var(--accent-hover); }
+
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50%      { box-shadow: 0 0 0 10px transparent; }
+}
+
+/* Demo stage */
+.demo-stage {
+  display: flex; gap: 32px; align-items: flex-start;
+  justify-content: center; flex-wrap: wrap;
+  width: 100%; max-width: 680px;
+}
+
+.phone-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 10px;
+}
+
+.phone-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.phone {
+  width: 248px; height: 496px; border-radius: 36px;
+  border: 2px solid var(--border); background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 20px 56px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04);
+  display: flex; flex-direction: column;
+}
+
+.phone-ios {
+  background: var(--ios-bg);
+  border-color: rgba(0,0,0,0.1);
+  box-shadow: 0 20px 56px rgba(0,0,0,0.25);
+}
+
+.sb {
+  height: 28px; padding: 0 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 600; color: var(--text-2);
+  background: rgba(14,18,24,0.9); border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.phone-ios .sb {
+  background: rgba(242,242,247,0.97); color: #1c1c1e;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+
+.phone-body {
+  flex: 1; overflow: hidden; position: relative;
+  display: flex; flex-direction: column;
+}
+
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.scene.hidden { display: none; }
+
+/* Incoming call */
+.call-screen {
+  background: var(--ios-bg); flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+  padding: 22px 18px 26px;
+}
+
+.caller-name { font-size: 20px; font-weight: 700; color: var(--ios-text); text-align: center; margin-bottom: 3px; }
+.caller-num  { font-size: 12px; color: #636366; text-align: center; }
+
+.call-ring {
+  width: 76px; height: 76px; border-radius: 50%;
+  background: linear-gradient(135deg, #34c759, #28a745);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; position: relative;
+  animation: ringShake 2.4s ease-in-out infinite;
+}
+.call-ring::before, .call-ring::after {
+  content: '';
+  position: absolute; border-radius: 50%;
+  border: 2px solid rgba(52,199,89,0.3);
+  animation: ringExpand 1.8s ease-out infinite;
+}
+.call-ring::before { width: 96px; height: 96px; }
+.call-ring::after  { width: 118px; height: 118px; animation-delay: 0.6s; }
+
+@keyframes ringExpand {
+  0%   { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+@keyframes ringShake {
+  0%,50%,100% { transform: rotate(0deg); }
+  10% { transform: rotate(-10deg); }
+  20% { transform: rotate(10deg); }
+  30% { transform: rotate(-10deg); }
+  40% { transform: rotate(10deg); }
+}
+
+.call-btns { display: flex; justify-content: space-around; width: 100%; }
+.cbtn { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.cbtn-circle {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+}
+.btn-red   { background: #ff3b30; }
+.btn-green { background: #34c759; }
+.cbtn-label { font-size: 10px; color: var(--ios-text); font-weight: 500; }
+
+/* Missed overlay */
+.missed-overlay {
+  position: absolute; inset: 0;
+  background: rgba(242,242,247,0.96);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px;
+  opacity: 0; transition: opacity 0.5s;
+}
+.missed-overlay.show { opacity: 1; }
+.missed-icon  { font-size: 42px; }
+.missed-title { font-size: 15px; font-weight: 700; color: #ff3b30; }
+.missed-sub   { font-size: 11px; color: #636366; }
+
+/* Notification banner */
+.notif-banner {
+  position: absolute; top: 6px; left: 8px; right: 8px;
+  background: rgba(255,255,255,0.94); backdrop-filter: blur(10px);
+  border-radius: 12px; padding: 9px 11px;
+  display: flex; align-items: flex-start; gap: 8px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.1); z-index: 10; opacity: 0;
+}
+.notif-banner.show {
+  animation: notifDrop 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes notifDrop {
+  from { opacity:0; transform: translateY(-60px) scale(0.92); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+.notif-app-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: linear-gradient(135deg,#34c759,#28a745);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.notif-app-name { font-weight: 700; color: var(--ios-text); font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; }
+.notif-preview  { font-size: 10px; color: #3c3c43; margin-top: 2px; line-height: 1.35; }
+
+/* iMessage */
+.imsg-header {
+  background: rgba(242,242,247,0.97); padding: 8px 12px 6px;
+  text-align: center; border-bottom: 1px solid rgba(0,0,0,0.08); flex-shrink: 0;
+}
+.imsg-contact { font-size: 12px; font-weight: 700; color: var(--ios-text); }
+.imsg-sub     { font-size: 10px; color: #636366; margin-top: 1px; }
+
+.imsg-thread {
+  flex: 1; overflow-y: auto; padding: 10px 8px;
+  display: flex; flex-direction: column; gap: 3px;
+  background: var(--ios-bg); scroll-behavior: smooth;
+}
+.imsg-thread::-webkit-scrollbar { display: none; }
+
+.msg {
+  max-width: 78%; padding: 8px 12px; border-radius: 16px;
+  font-size: 12px; line-height: 1.45; opacity: 0;
+  transform: translateY(8px); word-break: break-word;
+}
+.msg.show { animation: msgPop 0.32s ease-out both; }
+
+@keyframes msgPop {
+  from { opacity:0; transform: translateY(8px) scale(0.97); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+
+.msg.biz  { background: var(--ios-gray); color: var(--ios-text); align-self: flex-start; border-bottom-left-radius: 3px; }
+.msg.cust { background: var(--ios-blue); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; margin-left: auto; }
+
+.typing-bubble {
+  display: none; padding: 9px 12px;
+  background: var(--ios-gray); border-radius: 16px;
+  border-bottom-left-radius: 3px; width: fit-content;
+  gap: 4px; align-self: flex-start;
+}
+.typing-bubble.show { display: flex; }
+
+.tdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #8e8e93;
+  animation: tb 1.2s ease-in-out infinite;
+}
+.tdot:nth-child(2) { animation-delay: 0.2s; }
+.tdot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes tb {
+  0%,60%,100% { transform: translateY(0); }
+  30% { transform: translateY(-5px); }
+}
+
+/* Center timeline */
+.center-col {
+  display: flex; flex-direction: column;
+  align-items: center; padding-top: 68px; gap: 0; min-width: 50px;
+}
+.tl-node { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.5s; }
+.tl-node.show { opacity: 1; }
+.tl-label { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-3); text-align: center; max-width: 50px; line-height: 1.2; }
+.tl-dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); }
+.tl-dot.green { border-color: var(--success); }
+.tl-line { width: 2px; height: 26px; background: linear-gradient(to bottom, var(--accent), rgba(232,122,58,0.1)); }
+.tl-auto { font-size: 7px; font-weight: 700; background: var(--accent-muted); color: var(--accent); padding: 2px 5px; border-radius: 4px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+/* Owner phone */
+.owner-hdr { background: rgba(10,14,20,0.95); padding: 8px 10px 6px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.owner-hdr-title { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.owner-hdr-sub   { font-size: 9px; color: var(--text-2); margin-top: 1px; }
+
+.owner-body { flex: 1; overflow-y: auto; padding: 8px 8px; display: flex; flex-direction: column; gap: 7px; }
+.owner-body::-webkit-scrollbar { display: none; }
+
+.rt-widget { text-align: center; padding: 8px 6px 4px; opacity: 0; transition: opacity 0.5s; }
+.rt-widget.show { opacity: 1; }
+.rt-num   { font-size: 20px; font-weight: 800; color: var(--success); letter-spacing: -0.5px; }
+.rt-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); }
+
+.act-feed { display: flex; flex-direction: column; gap: 5px; }
+.act-item { display: flex; gap: 7px; align-items: flex-start; padding: 7px 9px; background: rgba(22,28,36,0.7); border: 1px solid var(--border); border-radius: 9px; opacity: 0; transform: translateX(8px); transition: opacity 0.4s, transform 0.4s; }
+.act-item.show { opacity: 1; transform: translateX(0); }
+.act-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+.d-warn { background: var(--warning); }
+.d-acc  { background: var(--accent); }
+.d-ok   { background: var(--success); }
+.act-lbl { font-size: 10px; font-weight: 700; color: var(--text-1); }
+.act-dsc { font-size: 9px; color: var(--text-2); margin-top: 1px; }
+
+.lead-card { background: rgba(22,28,36,0.8); border: 1px solid var(--border); border-radius: 10px; padding: 10px; opacity: 0; transform: translateX(8px); transition: opacity 0.4s 0.1s, transform 0.4s 0.1s; }
+.lead-card.show { opacity: 1; transform: translateX(0); }
+.lead-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.lead-title-txt { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.lbadge { font-size: 8px; font-weight: 700; padding: 2px 7px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.5px; background: var(--accent-muted); color: var(--accent); }
+.lead-row { display: flex; justify-content: space-between; font-size: 9px; margin-top: 3px; }
+.lead-key { color: var(--text-2); }
+.lead-val { color: var(--text-1); font-weight: 600; }
+.lead-val-green { color: var(--success); font-weight: 600; }
+
+/* Impact */
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 590px; margin-top: 36px; }
+.impact-col { background: rgba(14,18,24,0.7); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.impact-col.bad  { border-left: 3px solid var(--danger); }
+.impact-col.good { border-left: 3px solid var(--success); }
+.impact-title { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.impact-col.bad .impact-title  { color: var(--danger); }
+.impact-col.good .impact-title { color: var(--success); }
+.impact-item { font-size: 11px; color: var(--text-2); display: flex; gap: 5px; margin-bottom: 6px; line-height: 1.4; }
+.impact-item strong { color: var(--danger); }
+.impact-item strong.ok { color: var(--success); }
+
+.rev-box { width: 100%; max-width: 590px; margin-top: 14px; padding: 18px; background: rgba(86,211,100,0.07); border: 1px solid rgba(86,211,100,0.2); border-radius: 14px; text-align: center; }
+.rev-num { font-size: 2rem; font-weight: 800; color: var(--success); letter-spacing: -1px; }
+.rev-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-top: 4px; }
+
+.replay-btn { display: none; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 99px; font-size: 11px; font-weight: 600; background: transparent; color: var(--text-2); border: 1px solid var(--border); cursor: pointer; margin-top: 14px; transition: all 0.15s; }
+.replay-btn:hover { color: var(--text-1); }
+.replay-btn.show { display: inline-flex; }
+
+.cta-section { text-align: center; padding: 44px 20px 16px; max-width: 440px; width: 100%; }
+.cta-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
+.cta-sub   { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 7px; padding: 13px 24px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; text-decoration: none; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.cta-btn:hover { background: var(--accent-hover); }
+
+/* Mobile */
+.mobile-toggle { display: none; gap: 0; border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.mtab { flex: 1; padding: 7px 14px; font-size: 11px; font-weight: 700; text-align: center; cursor: pointer; color: var(--text-2); transition: all 0.15s; letter-spacing: 0.5px; }
+.mtab.active { background: var(--accent); color: #000; }
+
+@media (max-width: 660px) {
+  .center-col { display: none; }
+  .owner-wrap { display: none; }
+  .mobile-toggle { display: flex; }
+  .impact-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="brand-bar"></div>
+<a href="index.html" class="back-link">← All Demos</a>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-label">Missed Call Text-Back</div>
+    <h1 class="page-title">Every missed call is<br><span>$300–1,200 walking away</span></h1>
+    <p class="page-sub">Watch Rick's HVAC capture a $950 job at 10 PM — automatically, while he sleeps.</p>
+  </div>
+
+  <div class="stat-bar">
+    <div class="stat-item">
+      <div class="stat-num">62%</div>
+      <div class="stat-label">Calls unanswered</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">3 sec</div>
+      <div class="stat-label">Response time</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">85%</div>
+      <div class="stat-label">Won't call back</div>
+    </div>
+  </div>
+
+  <button class="play-btn" id="playBtn" onclick="startDemo()">&#9654; Play Demo</button>
+
+  <div class="mobile-toggle" id="mobileToggle">
+    <div class="mtab active" onclick="mobileShow('cust')">Customer View</div>
+    <div class="mtab" onclick="mobileShow('owner')">Your Dashboard</div>
+  </div>
+
+  <div class="demo-stage">
+
+    <!-- Customer phone -->
+    <div class="phone-wrap" id="custWrap">
+      <div class="phone-label">Customer's Phone</div>
+      <div class="phone phone-ios">
+        <div class="sb">
+          <span>10:12 PM</span>
+          <span style="font-size:10px">&#9650;&#9650;&#9650; &#9679; 78%</span>
+        </div>
+        <div class="phone-body">
+
+          <div class="scene" id="sceneCall">
+            <div class="call-screen">
+              <div>
+                <div class="caller-name">Rick's HVAC</div>
+                <div class="caller-num">(303) 555-0147 &middot; Incoming Call</div>
+              </div>
+              <div>
+                <div class="call-ring">&#128222;</div>
+              </div>
+              <div class="call-btns">
+                <div class="cbtn">
+                  <div class="cbtn-circle btn-red">&#128244;</div>
+                  <div class="cbtn-label">Decline</div>
+                </div>
+                <div class="cbtn">
+                  <div class="cbtn-circle btn-green">&#128222;</div>
+                  <div class="cbtn-label">Accept</div>
+                </div>
+              </div>
+            </div>
+            <div class="missed-overlay" id="missedOverlay">
+              <div class="missed-icon">&#128244;</div>
+              <div class="missed-title">Call Missed</div>
+              <div class="missed-sub">Rick's HVAC &middot; 10:12 PM</div>
+            </div>
+            <div class="notif-banner" id="notifBanner">
+              <div class="notif-app-icon">&#128172;</div>
+              <div>
+                <div class="notif-app-name">Rick's HVAC</div>
+                <div class="notif-preview">Hey! Sorry we missed your call &mdash; we're closed for the evening but I'd love to help&hellip;</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scene hidden" id="sceneMsg">
+            <div class="imsg-header">
+              <div class="imsg-contact">Rick's HVAC</div>
+              <div class="imsg-sub">Text Message &middot; (303) 555-0147</div>
+            </div>
+            <div class="imsg-thread" id="msgThread">
+              <div class="typing-bubble" id="typingBubble">
+                <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Center timeline -->
+    <div class="center-col" id="centerCol">
+      <div class="tl-node" id="tl1">
+        <div class="tl-label">Missed Call</div>
+        <div class="tl-dot"></div>
+      </div>
+      <div class="tl-line"></div>
+      <div class="tl-node" id="tl2">
+        <div class="tl-auto">AUTO</div>
+        <div class="tl-dot"></div>
+        <div class="tl-label" style="color:var(--accent)">3 sec</div>
+      </div>
+      <div class="tl-line"></div>
+      <div class="tl-node" id="tl3">
+        <div class="tl-label">Engaged</div>
+        <div class="tl-dot"></div>
+      </div>
+      <div class="tl-line"></div>
+      <div class="tl-node" id="tl4">
+        <div class="tl-label">Booked</div>
+        <div class="tl-dot green"></div>
+      </div>
+    </div>
+
+    <!-- Owner phone -->
+    <div class="phone-wrap owner-wrap" id="ownerWrap">
+      <div class="phone-label">Your Dashboard</div>
+      <div class="phone">
+        <div class="sb">
+          <span>10:12 PM</span>
+          <span style="font-size:10px">&#9650;&#9650;&#9650; &#9679; 94%</span>
+        </div>
+        <div class="owner-hdr">
+          <div class="owner-hdr-title">Rick's HVAC &middot; After Hours</div>
+          <div class="owner-hdr-sub">System handling &mdash; no action needed</div>
+        </div>
+        <div class="owner-body" id="ownerBody">
+          <div class="rt-widget" id="rtWidget">
+            <div class="rt-num">3 sec</div>
+            <div class="rt-label">Auto-response time</div>
+          </div>
+          <div class="act-feed" id="actFeed"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /stage -->
+
+  <div class="impact-grid" id="impactGrid" style="display:none">
+    <div class="impact-col bad">
+      <div class="impact-title">&#10060; Without This</div>
+      <div class="impact-item"><span>&#8594;</span><span>Goes to voicemail</span></div>
+      <div class="impact-item"><span>&#8594;</span><span>85% hang up &amp; don't call back</span></div>
+      <div class="impact-item"><span>&#8594;</span><span>Customer calls competitor</span></div>
+      <div class="impact-item"><span>&#8594;</span><strong>$950 lost forever</strong></div>
+    </div>
+    <div class="impact-col good">
+      <div class="impact-title">&#10003; With This System</div>
+      <div class="impact-item"><span>&#8594;</span><span>Text back in 3 seconds</span></div>
+      <div class="impact-item"><span>&#8594;</span><span>Natural, helpful conversation</span></div>
+      <div class="impact-item"><span>&#8594;</span><span>Job booked overnight</span></div>
+      <div class="impact-item"><span>&#8594;</span><strong class="ok">$950 captured</strong></div>
+    </div>
+  </div>
+
+  <div class="rev-box" id="revBox" style="display:none">
+    <div class="rev-num" id="revNum">$0</div>
+    <div class="rev-lbl">Revenue recovered this call</div>
+  </div>
+
+  <button class="replay-btn" id="replayBtn" onclick="resetDemo()">&#8635; Watch Again</button>
+
+  <div class="cta-section">
+    <div class="cta-title">Stop losing calls after hours.</div>
+    <div class="cta-sub">Every missed call is a competitor's gain. Free 2-week pilot &mdash; we set it up, you watch the leads come in.</div>
+    <a href="mailto:dannyfordsystems@gmail.com?subject=Free Pilot — Missed Call Text-Back" class="cta-btn">
+      Get the Free 2-Week Pilot &#8594;
+    </a>
+  </div>
+
+</div>
+
+<script>
+// All content data (no user input — hardcoded for demo)
+var MSGS = [
+  { from:'biz',  text:"Hey! Sorry we missed your call. This is Rick's HVAC \u2014 we're closed for the evening but I'd love to help. What's going on with your system?", delay:0 },
+  { from:'cust', text:"Our furnace stopped working about an hour ago. It's getting pretty cold in here.", delay:2600 },
+  { from:'biz',  text:"That sounds uncomfortable \u2014 let's get you taken care of. I have a tech available first thing tomorrow at 8 AM. Want me to book that for you?", delay:5400 },
+  { from:'cust', text:"Yes please!", delay:8200 },
+  { from:'biz',  text:"Done! Mike will be there at 8 AM tomorrow. He'll text you 30 min before arrival. Stay warm tonight \uD83D\uDC4D", delay:10600 }
+];
+
+var ACT = [
+  { dotClass:'d-warn', label:'Missed Call',   desc:'Auto-response triggered', t:500 },
+  { dotClass:'d-acc',  label:'Text sent',     desc:'Response time: 3 seconds', t:900 },
+  { dotClass:'d-ok',   label:'Job Booked',    desc:'Mike \u00B7 8 AM tomorrow \u00B7 $950', t:11400 }
+];
+
+var TL_IDS = [
+  { id:'tl1', t:200 },
+  { id:'tl2', t:800 },
+  { id:'tl3', t:5600 },
+  { id:'tl4', t:11600 }
+];
+
+var LEAD_ROWS = [
+  { key:'Phone',     val:'(303) 555-8821', green:false },
+  { key:'Issue',     val:'Furnace \u00B7 no heat', green:false },
+  { key:'Appt',      val:'Tomorrow 8 AM \u00B7 Mike', green:false },
+  { key:'Est. value',val:'$800\u20131,200', green:true }
+];
+
+var running = false;
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className = cls; return e; }
+function txt(str){ return document.createTextNode(str); }
+function addCls(id, cls){ document.getElementById(id).classList.add(cls); }
+function show(id){ document.getElementById(id).style.display = ''; }
+function hide(id){ document.getElementById(id).style.display = 'none'; }
+
+async function startDemo(){
+  if(running) return;
+  running = true;
+  document.getElementById('playBtn').style.display = 'none';
+
+  // Timeline nodes
+  TL_IDS.forEach(function(n){ setTimeout(function(){ addCls(n.id,'show'); }, n.t); });
+
+  // Activity feed
+  var feed = document.getElementById('actFeed');
+  ACT.forEach(function(a){
+    setTimeout(function(){
+      var item = el('div','act-item');
+      var dot  = el('div','act-dot ' + a.dotClass);
+      var wrap = el('div');
+      var lbl  = el('div','act-lbl'); lbl.textContent = a.label;
+      var dsc  = el('div','act-dsc'); dsc.textContent = a.desc;
+      wrap.appendChild(lbl); wrap.appendChild(dsc);
+      item.appendChild(dot); item.appendChild(wrap);
+      feed.appendChild(item);
+      setTimeout(function(){ item.classList.add('show'); }, 40);
+    }, a.t);
+  });
+
+  // Response time widget
+  setTimeout(function(){ addCls('rtWidget','show'); }, 600);
+
+  // Scene: call ringing
+  document.getElementById('sceneCall').classList.remove('hidden');
+  await sleep(2800);
+
+  // Missed overlay
+  addCls('missedOverlay','show');
+  await sleep(900);
+
+  // Notification banner
+  addCls('notifBanner','show');
+  await sleep(1600);
+
+  // Switch to iMessage
+  document.getElementById('sceneCall').classList.add('hidden');
+  document.getElementById('sceneMsg').classList.remove('hidden');
+
+  var thread = document.getElementById('msgThread');
+  var typer  = document.getElementById('typingBubble');
+
+  for(var i = 0; i < MSGS.length; i++){
+    var m = MSGS[i];
+    var wait = (i === 0) ? 300 : Math.min(m.delay - MSGS[i-1].delay - 500, 1600);
+
+    if(wait > 200 && m.from === 'biz'){
+      typer.classList.add('show');
+      thread.appendChild(typer);
+      thread.scrollTop = thread.scrollHeight;
+      await sleep(wait);
+      typer.classList.remove('show');
+    } else if(wait > 0){
+      await sleep(Math.min(wait, 600));
+    }
+
+    var b = el('div', 'msg ' + (m.from === 'biz' ? 'biz' : 'cust'));
+    b.textContent = m.text;
+    thread.insertBefore(b, typer);
+    thread.scrollTop = thread.scrollHeight;
+    await sleep(40);
+    b.classList.add('show');
+  }
+
+  await sleep(1300);
+
+  // Lead card (built with DOM methods)
+  var ownerBody = document.getElementById('ownerBody');
+  var card = el('div','lead-card');
+
+  var top = el('div','lead-top');
+  var titleTxt = el('div','lead-title-txt'); titleTxt.textContent = 'Active Lead';
+  var badge = el('div','lbadge'); badge.textContent = 'Booked \u2713';
+  top.appendChild(titleTxt); top.appendChild(badge);
+  card.appendChild(top);
+
+  LEAD_ROWS.forEach(function(r){
+    var row = el('div','lead-row');
+    var k = el('span','lead-key'); k.textContent = r.key;
+    var v = el('span', r.green ? 'lead-val-green' : 'lead-val'); v.textContent = r.val;
+    row.appendChild(k); row.appendChild(v);
+    card.appendChild(row);
+  });
+
+  ownerBody.appendChild(card);
+  ownerBody.scrollTop = ownerBody.scrollHeight;
+  await sleep(60);
+  card.classList.add('show');
+
+  await sleep(1200);
+
+  // Impact section
+  var ig = document.getElementById('impactGrid');
+  ig.style.display = 'grid';
+  ig.style.animation = 'fadeInUp 0.5s ease-out both';
+
+  var rb = document.getElementById('revBox');
+  rb.style.display = 'block';
+  rb.style.animation = 'fadeInUp 0.5s ease-out 0.15s both';
+
+  // Revenue counter
+  var revEl = document.getElementById('revNum');
+  var v = 0; var target = 950;
+  var tick = setInterval(function(){
+    v = Math.min(v + 45, target);
+    revEl.textContent = '$' + v.toLocaleString();
+    if(v >= target) clearInterval(tick);
+  }, 28);
+
+  setTimeout(function(){ addCls('replayBtn','show'); }, 14000);
+}
+
+function resetDemo(){
+  running = false;
+
+  document.getElementById('sceneCall').classList.remove('hidden');
+  document.getElementById('sceneMsg').classList.add('hidden');
+  document.getElementById('missedOverlay').classList.remove('show');
+  document.getElementById('notifBanner').classList.remove('show');
+
+  // Re-create message thread with fresh typing bubble
+  var thread = document.getElementById('msgThread');
+  thread.textContent = '';
+  var tb = el('div','typing-bubble'); tb.id = 'typingBubble';
+  tb.appendChild(el('div','tdot')); tb.appendChild(el('div','tdot')); tb.appendChild(el('div','tdot'));
+  thread.appendChild(tb);
+
+  document.getElementById('actFeed').textContent = '';
+  document.getElementById('rtWidget').classList.remove('show');
+
+  // Remove lead card
+  var ownerBody = document.getElementById('ownerBody');
+  var existing = ownerBody.querySelector('.lead-card');
+  if(existing) ownerBody.removeChild(existing);
+
+  document.getElementById('impactGrid').style.display = 'none';
+  document.getElementById('revBox').style.display = 'none';
+  document.getElementById('revNum').textContent = '$0';
+
+  TL_IDS.forEach(function(n){ document.getElementById(n.id).classList.remove('show'); });
+
+  document.getElementById('playBtn').style.display = 'inline-flex';
+  document.getElementById('replayBtn').classList.remove('show');
+}
+
+function mobileShow(which){
+  var cust  = document.getElementById('custWrap');
+  var owner = document.getElementById('ownerWrap');
+  var tabs  = document.querySelectorAll('.mtab');
+  if(which === 'cust'){
+    cust.style.display = 'flex'; owner.style.display = 'none';
+    tabs[0].classList.add('active'); tabs[1].classList.remove('active');
+  } else {
+    cust.style.display = 'none'; owner.style.display = 'flex';
+    tabs[1].classList.add('active'); tabs[0].classList.remove('active');
+  }
+}
+
+// Inject fadeInUp keyframe
+(function(){
+  var s = document.createElement('style');
+  s.textContent = '@keyframes fadeInUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

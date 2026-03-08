@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dispatch &amp; Scheduling — Danny Ford Systems</title>
+<style>
+/* Warmer dark palette for blue-collar trades feel */
+:root {
+  --bg: #0f0d0a;
+  --surface: #181410;
+  --card: #1e1a14;
+  --accent: #e87a3a;
+  --accent-hover: #ff8c4a;
+  --accent-muted: rgba(232,122,58,0.12);
+  --accent-glow: rgba(232,122,58,0.3);
+  --text-1: #f0ece5;
+  --text-2: #8a8070;
+  --text-3: #4a4035;
+  --success: #56d364;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --border: rgba(255,255,255,0.07);
+  --green: #56d364;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: linear-gradient(135deg, #0c0a07, #1a150e);
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-1);
+}
+
+.brand-bar { height: 3px; background: linear-gradient(90deg,#d4682a,#e87a3a,#d4682a); position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+.back-link { position: fixed; top: 14px; left: 16px; z-index: 200; display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; border-radius: 99px; background: rgba(15,13,10,0.9); backdrop-filter: blur(10px); border: 1px solid var(--border); color: var(--text-2); font-size: 11px; font-weight: 600; text-decoration: none; letter-spacing: 0.5px; transition: color 0.15s; }
+.back-link:hover { color: var(--text-1); }
+
+.page { display: flex; flex-direction: column; align-items: center; padding: 52px 20px 64px; min-height: 100vh; }
+
+.page-header { text-align: center; margin-bottom: 28px; max-width: 520px; margin-top: 20px; }
+.page-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.page-title { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; margin-bottom: 10px; }
+.page-title span { color: var(--accent); }
+.page-sub { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+.stat-bar { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; padding: 14px 22px; background: rgba(20,17,12,0.7); border: 1px solid var(--border); border-radius: 14px; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.35rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+.stat-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); margin-top: 2px; }
+
+.play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; border-radius: 99px; font-size: 14px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; margin-bottom: 32px; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.play-btn:hover { background: var(--accent-hover); }
+@keyframes pulseGlow { 0%,100%{ box-shadow:0 0 0 0 var(--accent-glow); } 50%{ box-shadow:0 0 0 10px transparent; } }
+
+/* Board wrapper */
+.board-wrap { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Tech status bar */
+.tech-bar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+}
+.tech-bar-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-3); margin-bottom: 8px; }
+.tech-list { display: flex; flex-direction: column; gap: 5px; }
+
+.tech-row { display: flex; align-items: center; gap: 8px; }
+.tech-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: background 0.4s; }
+.tech-dot.green  { background: var(--green); }
+.tech-dot.red    { background: var(--red); }
+.tech-dot.yellow { background: var(--yellow); animation: dotFlash 1s ease-in-out infinite; }
+@keyframes dotFlash { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+.tech-name { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.tech-status { font-size: 10px; color: var(--text-2); }
+.tech-status span { font-weight: 600; }
+
+/* Job board */
+.job-board { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.job-board-hdr { padding: 10px 13px 8px; border-bottom: 1px solid var(--border); background: rgba(10,8,5,0.6); display: flex; justify-content: space-between; align-items: center; }
+.job-board-title { font-size: 12px; font-weight: 700; color: var(--text-1); }
+.job-board-date  { font-size: 10px; color: var(--text-2); }
+
+.job-list { padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+
+.job-row {
+  display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px;
+  border-left: 3px solid var(--border); border-radius: 0 8px 8px 0;
+  background: var(--card); position: relative; overflow: hidden;
+  transition: border-left-color 0.4s;
+}
+.job-row.done     { border-left-color: var(--green); opacity: 0.7; }
+.job-row.active   { border-left-color: var(--yellow); }
+.job-row.scheduled { border-left-color: var(--accent); }
+.job-row.emergency { border-left-color: var(--red); animation: emergencyBorder 1s ease-in-out infinite; }
+.job-row.complete  { border-left-color: var(--green); }
+
+@keyframes emergencyBorder { 0%,100%{border-left-color:rgba(239,68,68,0.5)} 50%{border-left-color:#ef4444} }
+
+.job-time { font-size: 10px; font-weight: 700; color: var(--text-2); width: 38px; flex-shrink: 0; padding-top: 1px; }
+.job-info { flex: 1; }
+.job-title { font-size: 11px; font-weight: 700; color: var(--text-1); margin-bottom: 2px; }
+.job-detail { font-size: 9px; color: var(--text-2); }
+.job-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.job-tech { font-size: 9px; font-weight: 600; color: var(--text-2); }
+.job-status-badge { font-size: 8px; font-weight: 700; padding: 2px 6px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.4px; }
+.jb-done { background: rgba(86,211,100,0.12); color: var(--green); }
+.jb-active { background: rgba(245,158,11,0.12); color: var(--yellow); }
+.jb-sched { background: var(--accent-muted); color: var(--accent); }
+.jb-emergency { background: rgba(239,68,68,0.15); color: var(--red); }
+.jb-enroute { background: rgba(245,158,11,0.15); color: var(--yellow); }
+.jb-complete { background: rgba(86,211,100,0.15); color: var(--green); }
+
+.job-revenue { font-size: 10px; font-weight: 800; color: var(--green); }
+
+.job-flash { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; border-radius: 0 8px 8px 0; }
+.job-flash.show { opacity: 1; }
+
+/* Call notification overlay */
+.call-notif {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+  background: rgba(239,68,68,0.95); backdrop-filter: blur(10px);
+  border-radius: 14px; padding: 12px 18px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 32px rgba(239,68,68,0.4);
+  z-index: 300; min-width: 280px;
+  opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.call-notif.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.call-notif-icon { font-size: 22px; animation: ringAnim 1.5s ease-in-out infinite; }
+@keyframes ringAnim { 0%,100%{transform:rotate(0)} 15%{transform:rotate(-15deg)} 30%{transform:rotate(15deg)} 45%{transform:rotate(-10deg)} 60%{transform:rotate(10deg)} 75%{transform:rotate(0)} }
+.call-notif-text { color: #fff; }
+.call-notif-title { font-size: 12px; font-weight: 800; }
+.call-notif-sub   { font-size: 10px; opacity: 0.85; margin-top: 1px; }
+
+/* AI transcript */
+.transcript-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+  display: none;
+}
+.transcript-box.show { display: block; animation: fadeInUp 0.4s ease-out both; }
+.transcript-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-3); margin-bottom: 8px; }
+.transcript-line { display: flex; gap: 6px; margin-bottom: 5px; font-size: 10px; line-height: 1.45; }
+.transcript-speaker { font-weight: 700; flex-shrink: 0; width: 28px; }
+.transcript-speaker.ai   { color: var(--accent); }
+.transcript-speaker.call { color: var(--text-2); }
+.transcript-words { color: var(--text-2); }
+
+.dispatch-result {
+  padding: 8px 10px;
+  background: var(--accent-muted);
+  border: 1px solid rgba(232,122,58,0.2);
+  border-radius: 8px;
+  margin-top: 8px;
+  font-size: 10px;
+  display: flex; gap: 6px; align-items: flex-start;
+}
+.dispatch-result strong { color: var(--accent); }
+
+/* Morning summary */
+.morning-summary {
+  background: var(--surface); border: 1px solid rgba(86,211,100,0.25);
+  border-radius: 14px; padding: 14px;
+  display: none;
+}
+.morning-summary.show { display: block; animation: fadeInUp 0.5s ease-out both; }
+.morning-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--success); margin-bottom: 10px; }
+.morning-row { display: flex; justify-content: space-between; font-size: 11px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.morning-row:last-child { border-bottom: none; }
+.morning-key { color: var(--text-2); }
+.morning-val { font-weight: 700; color: var(--text-1); }
+.morning-val.green { color: var(--success); }
+.morning-val.accent { color: var(--accent); }
+
+.replay-btn { display: none; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 99px; font-size: 11px; font-weight: 600; background: transparent; color: var(--text-2); border: 1px solid var(--border); cursor: pointer; margin-top: 14px; transition: all 0.15s; }
+.replay-btn:hover { color: var(--text-1); }
+.replay-btn.show { display: inline-flex; }
+
+.cta-section { text-align: center; padding: 44px 20px 16px; max-width: 440px; width: 100%; }
+.cta-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 8px; }
+.cta-sub { color: var(--text-2); font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 7px; padding: 13px 24px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--accent); color: #000; border: none; cursor: pointer; text-decoration: none; transition: background 0.15s; animation: pulseGlow 2.5s ease-in-out infinite; }
+.cta-btn:hover { background: var(--accent-hover); }
+
+@keyframes fadeInUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="brand-bar"></div>
+<a href="index.html" class="back-link">&#8592; All Demos</a>
+
+<!-- Call notification overlay -->
+<div class="call-notif" id="callNotif">
+  <div class="call-notif-icon">&#128222;</div>
+  <div class="call-notif-text">
+    <div class="call-notif-title">Incoming Call &mdash; 10:12 PM</div>
+    <div class="call-notif-sub">Answering service handling&hellip;</div>
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-label">Dispatch &amp; Scheduling</div>
+    <h1 class="page-title">Emergency call at 10 PM?<br><span>Customer gets an ETA in 30 sec</span></h1>
+    <p class="page-sub">Rick's HVAC handles an overnight emergency &mdash; tech dispatched, customer satisfied, $950 captured. Rick sleeps.</p>
+  </div>
+
+  <div class="stat-bar">
+    <div class="stat-item">
+      <div class="stat-num">4&ndash;6</div>
+      <div class="stat-label">After-hours calls/mo</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">$950</div>
+      <div class="stat-label">Avg emergency job</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">30 sec</div>
+      <div class="stat-label">ETA delivered</div>
+    </div>
+  </div>
+
+  <button class="play-btn" id="playBtn" onclick="startDemo()">&#9654; Play Demo</button>
+
+  <div class="board-wrap">
+
+    <!-- Techs -->
+    <div class="tech-bar">
+      <div class="tech-bar-title">&#128295; Team Status</div>
+      <div class="tech-list">
+        <div class="tech-row">
+          <div class="tech-dot green" id="mikeDot"></div>
+          <div class="tech-name">Mike</div>
+          <div class="tech-status" id="mikeStatus">Available &middot; Longmont area</div>
+        </div>
+        <div class="tech-row">
+          <div class="tech-dot red"></div>
+          <div class="tech-name">Dave</div>
+          <div class="tech-status">On job &middot; AC repair @ 1240 Elm</div>
+        </div>
+        <div class="tech-row">
+          <div class="tech-dot green"></div>
+          <div class="tech-name">Steve</div>
+          <div class="tech-status">Available &middot; Boulder area</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Job board -->
+    <div class="job-board">
+      <div class="job-board-hdr">
+        <div class="job-board-title">&#128203; Job Board &mdash; Rick's HVAC</div>
+        <div class="job-board-date">Friday</div>
+      </div>
+      <div class="job-list" id="jobList">
+
+        <div class="job-row done">
+          <div class="job-time">8:00 AM</div>
+          <div class="job-info">
+            <div class="job-title">Furnace tune-up</div>
+            <div class="job-detail">Johnson residence</div>
+          </div>
+          <div class="job-right">
+            <div class="job-tech">Mike</div>
+            <div class="job-status-badge jb-done">Done</div>
+          </div>
+        </div>
+
+        <div class="job-row active">
+          <div class="job-time">10:30 AM</div>
+          <div class="job-info">
+            <div class="job-title">AC diagnostic</div>
+            <div class="job-detail">Peters residence &middot; ETA 2 hrs</div>
+          </div>
+          <div class="job-right">
+            <div class="job-tech">Dave</div>
+            <div class="job-status-badge jb-active">In Progress</div>
+          </div>
+        </div>
+
+        <div class="job-row scheduled">
+          <div class="job-time">2:00 PM</div>
+          <div class="job-info">
+            <div class="job-title">Water heater install</div>
+            <div class="job-detail">Garcia residence</div>
+          </div>
+          <div class="job-right">
+            <div class="job-tech">Steve</div>
+            <div class="job-status-badge jb-sched">Scheduled</div>
+          </div>
+        </div>
+
+        <!-- Emergency job (injected by JS) -->
+        <div class="job-row" id="emergencyRow" style="display:none">
+          <div class="job-time" id="ejTime">10:12 PM</div>
+          <div class="job-info">
+            <div class="job-title" id="ejTitle">&#128680; Emergency &mdash; Furnace out</div>
+            <div class="job-detail" id="ejDetail">4521 Pine St &middot; Longmont &middot; No heat</div>
+          </div>
+          <div class="job-right">
+            <div class="job-tech" id="ejTech">Mike</div>
+            <div class="job-status-badge" id="ejBadge">New</div>
+            <div class="job-revenue" id="ejRevenue" style="display:none">$950</div>
+          </div>
+          <div class="job-flash" id="ejFlash"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI Transcript -->
+    <div class="transcript-box" id="transcriptBox">
+      <div class="transcript-title">&#9889; AI Call Transcript &mdash; 10:12 PM</div>
+      <div id="transcriptLines"></div>
+      <div class="dispatch-result" id="dispatchResult" style="display:none">
+        <span>&#8594;</span>
+        <div><strong>Mike dispatched</strong> &mdash; 3.2 miles away &middot; ETA 15 min &middot; Customer texted automatically</div>
+      </div>
+    </div>
+
+    <!-- Morning summary -->
+    <div class="morning-summary" id="morningSummary">
+      <div class="morning-title">&#9728;&#65039; Rick's Morning Summary</div>
+      <div class="morning-row">
+        <div class="morning-key">Emergency calls handled</div>
+        <div class="morning-val green">1 overnight</div>
+      </div>
+      <div class="morning-row">
+        <div class="morning-key">Revenue captured</div>
+        <div class="morning-val accent">$950</div>
+      </div>
+      <div class="morning-row">
+        <div class="morning-key">Customer satisfaction</div>
+        <div class="morning-val">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      </div>
+      <div class="morning-row">
+        <div class="morning-key">Tech response time</div>
+        <div class="morning-val green">15 minutes</div>
+      </div>
+      <div class="morning-row">
+        <div class="morning-key">Your involvement</div>
+        <div class="morning-val green">None required</div>
+      </div>
+    </div>
+
+  </div><!-- /board-wrap -->
+
+  <button class="replay-btn" id="replayBtn" onclick="resetDemo()">&#8635; Watch Again</button>
+
+  <div class="cta-section">
+    <div class="cta-title">Stop missing after-hours revenue.</div>
+    <div class="cta-sub">4&ndash;6 emergency calls per month at $800&ndash;1,200 each. That's $3,800&ndash;7,200 you're leaving on the table. Free 2-week pilot.</div>
+    <a href="mailto:dannyfordsystems@gmail.com?subject=Free Pilot — Dispatch" class="cta-btn">
+      Get the Free 2-Week Pilot &#8594;
+    </a>
+  </div>
+
+</div>
+
+<script>
+var TRANSCRIPT = [
+  { speaker:'AI',   spkClass:'ai',   words:"Rick's HVAC, this is the after-hours service. What's going on?" },
+  { speaker:'Call', spkClass:'call', words:"Our furnace stopped working. It's freezing in here." },
+  { speaker:'AI',   spkClass:'ai',   words:"I'm sorry to hear that. What's your address?" },
+  { speaker:'Call', spkClass:'call', words:"4521 Pine Street, Longmont." },
+  { speaker:'AI',   spkClass:'ai',   words:"Got it. Finding your closest available tech now." }
+];
+
+var running = false;
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className = cls; return e; }
+function addCls(id, cls){ var elem = document.getElementById(id); if(elem) elem.classList.add(cls); }
+function show(id){ var elem = document.getElementById(id); if(elem) elem.style.display = ''; }
+function setTxt(id, txt){ var elem = document.getElementById(id); if(elem) elem.textContent = txt; }
+
+async function addTranscriptLine(line, delay){
+  await sleep(delay);
+  var linesContainer = document.getElementById('transcriptLines');
+  var row = el('div', 'transcript-line');
+  row.style.opacity = '0';
+  row.style.transition = 'opacity 0.3s';
+  var spk = el('span', 'transcript-speaker ' + line.spkClass);
+  spk.textContent = line.speaker + ':';
+  var words = el('span', 'transcript-words');
+  words.textContent = ' ' + line.words;
+  row.appendChild(spk); row.appendChild(words);
+  linesContainer.appendChild(row);
+  setTimeout(function(){ row.style.opacity = '1'; }, 30);
+}
+
+async function startDemo(){
+  if(running) return;
+  running = true;
+  document.getElementById('playBtn').style.display = 'none';
+
+  await sleep(600);
+
+  // Show call notification
+  addCls('callNotif', 'show');
+  await sleep(2000);
+
+  // Show transcript box
+  addCls('transcriptBox', 'show');
+  await sleep(400);
+
+  // Add transcript lines
+  for(var i = 0; i < TRANSCRIPT.length; i++){
+    await addTranscriptLine(TRANSCRIPT[i], i === 0 ? 0 : 900);
+  }
+
+  await sleep(800);
+
+  // Show dispatch result
+  show('dispatchResult');
+  await sleep(600);
+
+  // Dismiss call notification
+  document.getElementById('callNotif').classList.remove('show');
+
+  // Emergency job appears on board
+  var eRow = document.getElementById('emergencyRow');
+  eRow.style.display = 'flex';
+  eRow.className = 'job-row emergency';
+  var badge = document.getElementById('ejBadge');
+  badge.className = 'job-status-badge jb-emergency';
+  badge.textContent = 'Dispatching\u2026';
+
+  // Flash
+  var flash = document.getElementById('ejFlash');
+  flash.style.background = 'rgba(239,68,68,0.1)';
+  flash.classList.add('show');
+  setTimeout(function(){ flash.classList.remove('show'); }, 800);
+
+  // Mike status changes to en route
+  var mikeDot = document.getElementById('mikeDot');
+  mikeDot.className = 'tech-dot yellow';
+  setTxt('mikeStatus', 'En route \u00B7 4521 Pine St \u00B7 ETA 15 min');
+
+  await sleep(1400);
+
+  // Job status: en route
+  eRow.className = 'job-row emergency';
+  badge.className = 'job-status-badge jb-enroute';
+  badge.textContent = 'En Route \u2022 15 min';
+
+  await sleep(2000);
+
+  // Fast forward — job complete
+  eRow.className = 'job-row complete';
+  badge.className = 'job-status-badge jb-complete';
+  badge.textContent = 'Complete \u2713';
+  document.getElementById('ejTitle').textContent = 'Furnace repair \u2014 ignitor replaced';
+
+  var revEl = document.getElementById('ejRevenue');
+  revEl.style.display = 'block';
+  revEl.style.animation = 'fadeInUp 0.4s ease-out both';
+
+  // Green flash
+  flash.style.background = 'rgba(86,211,100,0.1)';
+  flash.classList.add('show');
+  setTimeout(function(){ flash.classList.remove('show'); }, 800);
+
+  // Mike back available
+  mikeDot.className = 'tech-dot green';
+  setTxt('mikeStatus', 'Available \u00B7 job complete');
+
+  await sleep(1000);
+
+  // Morning summary
+  addCls('morningSummary', 'show');
+
+  setTimeout(function(){ addCls('replayBtn','show'); }, 1500);
+}
+
+function resetDemo(){
+  running = false;
+
+  document.getElementById('callNotif').classList.remove('show');
+  document.getElementById('transcriptBox').classList.remove('show');
+  document.getElementById('transcriptLines').textContent = '';
+  document.getElementById('dispatchResult').style.display = 'none';
+  document.getElementById('emergencyRow').style.display = 'none';
+  document.getElementById('morningSummary').classList.remove('show');
+
+  var mikeDot = document.getElementById('mikeDot');
+  mikeDot.className = 'tech-dot green';
+  setTxt('mikeStatus', 'Available \u00B7 Longmont area');
+
+  document.getElementById('ejBadge').textContent = 'New';
+  document.getElementById('ejRevenue').style.display = 'none';
+  document.getElementById('ejTitle').textContent = '\uD83D\uDEA8 Emergency \u2014 Furnace out';
+
+  document.getElementById('playBtn').style.display = 'inline-flex';
+  document.getElementById('replayBtn').classList.remove('show');
+}
+
+// Inject keyframe
+(function(){
+  var s = document.createElement('style');
+  s.textContent = '@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}';
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

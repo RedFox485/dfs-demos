@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Smart Booking Page Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #080f1e;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px;
+  }
+  .context { text-align: center; margin-bottom: 16px; max-width: 340px; }
+  .context h2 { font-size: 16px; color: #fff; font-weight: 700; margin-bottom: 4px; }
+  .context p { font-size: 12px; color: #64748b; }
+
+  .phone {
+    width: 320px; background: #fff; border-radius: 36px;
+    border: 3px solid #1a1a2e; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .status-bar {
+    display: flex; justify-content: space-between;
+    padding: 12px 24px 6px; font-size: 12px; font-weight: 600; color: #333;
+    background: #f8fafc;
+  }
+
+  /* Booking page mockup */
+  .booking-page { background: #fff; min-height: 480px; }
+
+  .biz-header {
+    background: linear-gradient(135deg, #1e3a5f, #0f2440);
+    padding: 20px 18px 16px;
+    text-align: center;
+  }
+  .biz-name { font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+  .biz-sub { font-size: 12px; color: #94a3b8; }
+
+  .booking-body { padding: 16px; }
+
+  .step-label {
+    font-size: 11px; font-weight: 700; color: #3b82f6;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+  }
+
+  /* Service selector */
+  .services-list {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .service-option {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 8px;
+    border: 1.5px solid #e2e8f0; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .service-option:active { transform: scale(0.98); }
+  .service-option.selected {
+    border-color: #3b82f6; background: rgba(59,130,246,0.05);
+  }
+  .service-option .svc-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+  .service-option .svc-details { font-size: 11px; color: #94a3b8; }
+  .service-option .svc-price { font-size: 14px; font-weight: 700; color: #3b82f6; }
+  .radio {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid #cbd5e1; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; margin-right: 10px;
+  }
+  .service-option.selected .radio {
+    border-color: #3b82f6;
+  }
+  .radio-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #3b82f6; display: none;
+  }
+  .service-option.selected .radio-dot { display: block; }
+  .svc-left { display: flex; align-items: center; gap: 8px; }
+
+  /* Time slots */
+  .time-section { display: none; margin-bottom: 16px; }
+  .time-section.visible { display: block; }
+  .date-label { font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 8px; }
+  .time-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .time-slot {
+    padding: 8px; text-align: center; border-radius: 6px;
+    border: 1.5px solid #e2e8f0; font-size: 12px; font-weight: 600;
+    color: #475569; cursor: pointer; transition: all 0.2s;
+  }
+  .time-slot:active { transform: scale(0.95); }
+  .time-slot.selected { border-color: #3b82f6; background: #3b82f6; color: #fff; }
+  .time-slot.unavail { color: #cbd5e1; border-color: #f1f5f9; cursor: default; text-decoration: line-through; }
+
+  /* Confirm button */
+  .confirm-btn {
+    display: none; width: 100%; padding: 14px;
+    background: #3b82f6; color: #fff; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    margin-top: 8px; transition: all 0.2s;
+  }
+  .confirm-btn.visible { display: block; }
+  .confirm-btn:active { transform: scale(0.98); background: #2563eb; }
+
+  /* Confirmation screen */
+  .confirm-screen {
+    display: none; text-align: center; padding: 40px 20px;
+  }
+  .confirm-screen.visible { display: block; }
+  .confirm-check {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: #22c55e; margin: 0 auto 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; color: #fff;
+    animation: popIn 0.4s ease;
+  }
+  @keyframes popIn { 0%{transform:scale(0)} 70%{transform:scale(1.1)} 100%{transform:scale(1)} }
+  .confirm-title { font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 4px; }
+  .confirm-detail { font-size: 13px; color: #64748b; margin-bottom: 16px; line-height: 1.5; }
+  .confirm-actions {
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: 11px; color: #94a3b8;
+    background: #f8fafc; padding: 12px; border-radius: 8px;
+    text-align: left;
+  }
+  .confirm-actions b { color: #1e293b; }
+
+  .tap-hint { color: #475569; font-size: 12px; text-align: center; margin-top: 16px; }
+  .tap-hint b { color: #94a3b8; }
+  .reset-btn {
+    background: none; border: 1px solid #334155; color: #64748b;
+    font-size: 12px; padding: 6px 16px; border-radius: 6px; cursor: pointer;
+    margin-top: 12px; display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="context">
+    <h2>Smart Booking Page</h2>
+    <p>Customer finds you online, picks a time, done. No phone call needed.</p>
+  </div>
+
+  <div class="phone">
+    <div class="status-bar">
+      <span>11:30 AM</span>
+      <span>5G ▐▐▐▐</span>
+    </div>
+
+    <div class="booking-page" id="bookingPage">
+      <div class="biz-header">
+        <div class="biz-name">Premier Plumbing Co.</div>
+        <div class="biz-sub">Book an appointment online</div>
+      </div>
+
+      <div class="booking-body">
+        <div class="step-label">1. Choose a Service</div>
+        <div class="services-list" id="servicesList">
+          <div class="service-option" data-svc="drain">
+            <div class="svc-left">
+              <div class="radio"><div class="radio-dot"></div></div>
+              <div>
+                <div class="svc-name">Drain Cleaning</div>
+                <div class="svc-details">45 min</div>
+              </div>
+            </div>
+            <div class="svc-price">$149</div>
+          </div>
+          <div class="service-option" data-svc="faucet">
+            <div class="svc-left">
+              <div class="radio"><div class="radio-dot"></div></div>
+              <div>
+                <div class="svc-name">Faucet Repair</div>
+                <div class="svc-details">30 min</div>
+              </div>
+            </div>
+            <div class="svc-price">$99</div>
+          </div>
+          <div class="service-option" data-svc="inspect">
+            <div class="svc-left">
+              <div class="radio"><div class="radio-dot"></div></div>
+              <div>
+                <div class="svc-name">Home Inspection</div>
+                <div class="svc-details">60 min</div>
+              </div>
+            </div>
+            <div class="svc-price">$199</div>
+          </div>
+        </div>
+
+        <div class="time-section" id="timeSection">
+          <div class="step-label">2. Pick a Time</div>
+          <div class="date-label">Saturday, March 8</div>
+          <div class="time-grid" id="timeGrid">
+            <div class="time-slot" data-time="9:00 AM">9:00 AM</div>
+            <div class="time-slot unavail">10:00 AM</div>
+            <div class="time-slot" data-time="11:00 AM">11:00 AM</div>
+            <div class="time-slot" data-time="1:00 PM">1:00 PM</div>
+            <div class="time-slot unavail">2:00 PM</div>
+            <div class="time-slot" data-time="3:00 PM">3:00 PM</div>
+          </div>
+        </div>
+
+        <button class="confirm-btn" id="confirmBtn">Confirm Booking</button>
+      </div>
+    </div>
+
+    <div class="confirm-screen" id="confirmScreen">
+      <div class="confirm-check">&#10003;</div>
+      <div class="confirm-title">Booked!</div>
+      <div class="confirm-detail" id="confirmDetail">Drain Cleaning<br>Saturday, March 8 at 9:00 AM</div>
+      <div class="confirm-actions">
+        <div><b>Automatically triggered:</b></div>
+        <div>&#10003; Confirmation email sent to customer</div>
+        <div>&#10003; Added to your Google Calendar</div>
+        <div>&#10003; CRM updated with job details</div>
+        <div>&#10003; Reminder text scheduled for Friday 6 PM</div>
+        <div>&#10003; You got a notification on your phone</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tap-hint" id="hint">Tap a service to start booking</div>
+  <button class="reset-btn" id="resetBtn">Reset Demo</button>
+
+<script>
+  var selectedService = '';
+  var selectedTime = '';
+  var hint = document.getElementById('hint');
+  var resetBtn = document.getElementById('resetBtn');
+
+  // Service selection
+  var serviceOptions = document.querySelectorAll('.service-option');
+  for (var i = 0; i < serviceOptions.length; i++) {
+    serviceOptions[i].addEventListener('click', function() {
+      for (var j = 0; j < serviceOptions.length; j++) {
+        serviceOptions[j].classList.remove('selected');
+      }
+      this.classList.add('selected');
+      selectedService = this.querySelector('.svc-name').textContent;
+      document.getElementById('timeSection').classList.add('visible');
+      hint.textContent = 'Now pick a time slot';
+    });
+  }
+
+  // Time selection
+  var timeSlots = document.querySelectorAll('.time-slot:not(.unavail)');
+  for (var i = 0; i < timeSlots.length; i++) {
+    timeSlots[i].addEventListener('click', function() {
+      for (var j = 0; j < timeSlots.length; j++) {
+        timeSlots[j].classList.remove('selected');
+      }
+      this.classList.add('selected');
+      selectedTime = this.getAttribute('data-time');
+      document.getElementById('confirmBtn').classList.add('visible');
+      hint.textContent = 'Tap Confirm to complete the booking';
+    });
+  }
+
+  // Confirm
+  document.getElementById('confirmBtn').addEventListener('click', function() {
+    document.getElementById('bookingPage').style.display = 'none';
+    document.getElementById('confirmDetail').textContent = selectedService + '\nSaturday, March 8 at ' + selectedTime;
+    document.getElementById('confirmScreen').classList.add('visible');
+    hint.textContent = '5 automated actions from one booking. Zero manual work.';
+    resetBtn.style.display = 'inline-block';
+  });
+
+  // Reset
+  resetBtn.addEventListener('click', function() {
+    for (var j = 0; j < serviceOptions.length; j++) {
+      serviceOptions[j].classList.remove('selected');
+    }
+    for (var j = 0; j < timeSlots.length; j++) {
+      timeSlots[j].classList.remove('selected');
+    }
+    document.getElementById('timeSection').classList.remove('visible');
+    document.getElementById('confirmBtn').classList.remove('visible');
+    document.getElementById('confirmScreen').classList.remove('visible');
+    document.getElementById('bookingPage').style.display = 'block';
+    selectedService = '';
+    selectedTime = '';
+    hint.textContent = 'Tap a service to start booking';
+    resetBtn.style.display = 'none';
+  });
+</script>
+</body>
+</html>
